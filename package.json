@@ -1,32 +1,31 @@
 {
-  "name": "ascend",
-  "private": true,
+  "name": "trackify-angular",
   "version": "0.0.0",
-  "type": "module",
+  "private": true,
+  "description": "Fitness-Webapp fuer IPT 4.1 — Barebones-Fassung in Angular",
   "scripts": {
-    "dev": "vite",
-    "dev:host": "vite --host",
-    "build": "vite build",
-    "preview": "vite preview",
-    "lint": "eslint . --max-warnings 0",
-    "lint:fix": "eslint . --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "format": "prettier --write ."
   },
   "dependencies": {
+    "@angular/common": "^22.2.0",
+    "@angular/compiler": "^22.2.0",
+    "@angular/core": "^22.2.0",
+    "@angular/forms": "^22.2.0",
+    "@angular/platform-browser": "^22.2.0",
+    "@angular/router": "^22.2.0",
     "@zxing/browser": "^0.2.1",
-    "vue": "^3.5.40",
-    "vue-router": "^5.2.0"
+    "@zxing/library": "^0.23.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@vitejs/plugin-vue": "^6.0.8",
-    "eslint": "^10.8.1",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-vue": "^10.10.0",
-    "globals": "^17.11.0",
-    "prettier": "^3.9.6",
-    "vite": "^8.2.0"
-  },
-  "description": "Fitness-Webapp fuer IPT 4.1 — Barcode-Scan, Kalorienziel, Trainingsprogramm, Rang"
+    "@angular/build": "^22.2.2",
+    "@angular/cli": "^22.2.2",
+    "@angular/compiler-cli": "^22.2.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2"
+  }
 }

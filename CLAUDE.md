@@ -17,8 +17,6 @@ Was bleibt, weil es technisch trägt — nicht als Erlaubnisfrage:
 
 - **Ein Arbeitspaket pro Branch.** Nicht wegen einer Regel, sondern weil zwei
   Entwickler sonst in dieselbe Datei laufen.
-- **Der Löschtest vor jedem Paketabschluss.** `src/kino` raus, Lint und Build
-  müssen laufen. Das ist gleichzeitig die Barebones-Fassung.
 - **`main` bleibt lauffähig.**
 
 `Pruefung/01-Code-Erklaeren.md` im Vault sammelt, was fürs mündliche Gespräch
@@ -30,35 +28,33 @@ erklärbar sein muss. Es ist eine Ressource, kein Merge-Tor.
 
 | Thema           | Regel                                                                         |
 | --------------- | ----------------------------------------------------------------------------- |
-| Framework       | Vue 3, **Composition API mit `<script setup>`**. Options API kommt nicht vor  |
-| Zustand         | **Eigene Composables**, kein Pinia. `useProfil`, `useTagebuch`, `useTraining` |
-| Routing         | `vue-router`, eine Route pro Bildschirm                                       |
-| Persistenz      | **Nur** über `src/lib/speicher.js`. Sonst fasst niemand `localStorage` an     |
+| Framework       | Angular, Standalone-Komponenten, **Signals** und neue Control Flow (`@if`)    |
+| Zustand         | **Services** mit Signals. `ProfilService`, `TagebuchService`                  |
+| Routing         | `@angular/router`, eine Route pro Bildschirm                                  |
+| Persistenz      | **Nur** über `lib/speicher.ts`. Sonst fasst niemand `localStorage` an         |
 | Sprache im Code | Bezeichner und Kommentare auf Deutsch, passend zur Doku und zur Prüfung       |
 | Kommentare      | Sparsam, und sie erklären **warum**, nicht was                                |
 
-### Composable-Konvention
+### Service-Konvention
 
-Ein Composable ist ein Modul mit einem `reactive`-Objekt und benannten
-Funktionen darauf. Der Zustand wird auf Modulebene angelegt, nicht in der
-Funktion — sonst bekommt jede Komponente ihre eigene Kopie.
+Ein Service hält seinen Zustand in privaten Signals und gibt ihn nur lesend
+heraus (`asReadonly`). Geändert wird über benannte Methoden.
 
-Kein Composable importiert ein anderes Composable. Wo etwas beides braucht,
-rechnet es die Komponente oder eine reine Funktion aus `src/lib/`.
+Kein Service spricht einen anderen Service an. Wo etwas beides braucht, rechnet
+es die Komponente oder eine reine Funktion aus `lib/`.
 
 ### Ordner
 
 ```
-src/
-  lib/          reine Funktionen ohne Vue: rechnen, formatieren, speichern
-  composables/  geteilter Zustand
+src/app/
+  lib/          reine Funktionen ohne Angular: rechnen, formatieren, speichern
+  services/     geteilter Zustand
   components/   wiederverwendbare Bausteine
   views/        ein Bildschirm pro Datei, an eine Route gehängt
-  daten/        Übungskatalog, Programmvarianten, Kraftstandards als JSON
-  styles/       tokens.css
+src/styles/     tokens.css
 ```
 
-Die Rechenlogik gehört nach `src/lib/` und ist dort **ohne Vue testbar**.
+Die Rechenlogik gehört nach `lib/` und ist dort **ohne Angular testbar**.
 Grundumsatz, Makroverteilung, Progression, 1RM und Rang sind reine Funktionen:
 Eingabe rein, Ergebnis raus, kein Zustand.
 
@@ -68,7 +64,7 @@ Eingabe rein, Ergebnis raus, kein Zustand.
 
 | Regel                                                   | Grund                                                                                        |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Kein `v-html`.** ESLint bricht darauf ab              | Produktnamen bei Open Food Facts sind von Nutzern eingetragen. Jeder kann jeden Namen ändern |
+| **Kein `[innerHTML]`** für fremde Inhalte               | Produktnamen bei Open Food Facts sind von Nutzern eingetragen. Jeder kann jeden Namen ändern |
 | Barcode vor dem Absenden prüfen: `/^\d{8,14}$/`         | sonst wandert beliebiger Text in die URL                                                     |
 | Kamera-Stream beim Verlassen des Scanners beenden       | `stream.getTracks().forEach((t) => t.stop())` — sonst bleibt die Kamera-Leuchte an           |
 | Kamera-Erlaubnis erst beim Öffnen des Scanners erfragen | nicht beim Laden der Seite                                                                   |
@@ -183,9 +179,7 @@ Die Reihenfolge steht fest. Was in einer späteren Stufe liegt, wird nicht
 ## Befehle
 
 ```bash
-npm run dev       # Entwicklungsserver
-npm run dev:host  # zusaetzlich im Netzwerk erreichbar
-npm run lint      # ESLint
+npm start         # Entwicklungsserver
 npm run format    # Prettier schreibt
 npm run build     # Produktionsbuild
 ```

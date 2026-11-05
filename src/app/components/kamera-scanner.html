@@ -1,0 +1,50 @@
+<section class="kamera-scanner" aria-labelledby="scanner-titel">
+  <div class="scanner-kopf">
+    <div>
+      <p class="system-label">Kamera / EAN-13 + EAN-8</p>
+      <h2 id="scanner-titel">Barcode scannen</h2>
+    </div>
+    <span class="scanner-zustand" aria-hidden="true">{{ kameraAktiv() ? 'REC' : 'STBY' }}</span>
+  </div>
+
+  @if (fehlertext()) {
+    <div class="meldung scanner-meldung">
+      <p>{{ fehlertext() }}</p>
+      <button type="button" class="textknopf" (click)="eingabefeldFokussieren()">
+        Zum Eingabefeld
+      </button>
+    </div>
+  }
+
+  <div class="scanner-aktionen">
+    @if (kameraAktiv()) {
+      <button type="button" (click)="scannerAbbrechen()">Kamera anhalten</button>
+    } @else if (zustand() === 'zeitlimit') {
+      <button type="button" class="primaer" (click)="scannerStarten()">Erneut starten</button>
+      <button type="button" (click)="scannerAbbrechen()">Scanner abbrechen</button>
+    } @else if (wiederholbar()) {
+      <button type="button" (click)="scannerStarten()">Kamera erneut versuchen</button>
+    }
+  </div>
+
+  <div
+    class="scanner-buehne"
+    [class.scanner-buehne-inaktiv]="!kameraAktiv() && zustand() !== 'erkannt'"
+  >
+    <video #video autoplay muted playsinline aria-label="Livebild der Kamera"></video>
+    <div class="scanner-ruhemarken" aria-hidden="true">
+      @for (ecke of ecken; track ecke) {
+        <i></i>
+      }
+    </div>
+  </div>
+
+  @if (erkannterCode()) {
+    <p class="scanner-code">
+      Erkannter Barcode: <output>{{ erkannterCode() }}</output>
+    </p>
+  }
+  <div class="nur-vorlesbar" role="status" aria-live="assertive" aria-atomic="true">
+    {{ liveMeldung() }}
+  </div>
+</section>

@@ -1,0 +1,176 @@
+<section class="ansicht heute">
+  <p class="system-label seitenrubrik">Ernährung / Tagesprotokoll</p>
+  <div class="heute-kopf">
+    <h1>{{ datum() === heute() ? 'Heute.' : 'Rückblick.' }}</h1>
+    <div class="datumswechsler" aria-label="Tag auswählen">
+      <button
+        class="datum-pfeil"
+        aria-label="Vorheriger Tag"
+        (click)="wechseln(tagVerschieben(datum(), -1))"
+      >
+        <svg appSystemSymbol name="links"></svg>
+      </button>
+      <details
+        #datumRegister
+        class="datum-register"
+        (toggle)="datumEntwurf.set(datum())"
+        (keydown.escape)="datumSchliessen()"
+      >
+        <summary [attr.aria-label]="'Datum auswählen, ' + datumBeschriftung()">
+          {{ datumBeschriftung() }}<svg appSystemSymbol name="unten"></svg>
+        </summary>
+        <form class="datum-auswahl" (submit)="wechseln(datumEntwurf()); $event.preventDefault()">
+          <label
+            >Datum<app-datum-feld
+              [(wert)]="datumEntwurf"
+              min="1900-01-01"
+              [max]="heute()"
+              required /></label
+          ><button type="submit">Tag öffnen</button>
+        </form>
+      </details>
+      <button
+        class="datum-pfeil"
+        aria-label="Nächster Tag"
+        [disabled]="datum() >= heute()"
+        (click)="wechseln(tagVerschieben(datum(), 1))"
+      >
+        <svg appSystemSymbol name="rechts"></svg>
+      </button>
+    </div>
+  </div>
+  @if (datum() !== heute()) {
+    <button class="textknopf" (click)="wechseln(heute())">Zu heute</button>
+  }
+  @if (!profil.profil()) {
+    <p class="leerzustand">
+      Erfasse deine Körperdaten, damit hier dein Tagesziel und die Bilanz erscheinen.
+    </p>
+    <a class="knopf primaer" routerLink="/onboarding">Profil einrichten</a>
+  } @else {
+    <div class="tagesuebersicht">
+      <div class="tagesmessung">
+        <app-tages-bogen
+          [anteil]="anteil()"
+          [ueberschritten]="differenz() !== null && differenz()! < 0"
+        >
+          <p class="system-label">
+            {{ bilanz().kcal.vollstaendig ? 'Erfasst' : 'Bekannte Energie' }}
+          </p>
+          <p class="tageszahl">
+            <app-glyphen-text [wert]="kalorien(bilanz().kcal.bekannt)" /><span class="einheit"
+              >kcal · gerundet</span
+            >
+          </p>
+        </app-tages-bogen>
+        <dl class="zielbezug">
+          <div>
+            <dt>Tagesziel</dt>
+            <dd>{{ ziel() ? 'etwa ' + kalorien(ziel()?.kcal) + ' kcal' : 'nicht berechenbar' }}</dd>
+          </div>
+        </dl>
+        @if (ziel() && bilanz().kcal.vollstaendig) {
+          <p class="differenz">{{ differenzText() }}</p>
+        } @else if (!bilanz().kcal.vollstaendig) {
+          <p class="klein">
+            <span class="system-label">Bilanz unvollständig</span><br />
+            Energie bei {{ bilanz().kcal.unbekannt }} Eintrag/Einträgen unbekannt. Die bekannte
+            Teilsumme erlaubt keine vollständige Tagesbilanz.
+          </p>
+        }
+      </div>
+      @if (!ziel()) {
+        <p class="meldung" role="status">
+          {{ vorschauMeldung() }} <a routerLink="/profil">Ziel im Profil prüfen.</a>
+        </p>
+      }
+      <div class="makro-protokoll">
+        <p class="system-label">Makros / erfasst : Ziel</p>
+        <div class="makros staffel">
+          @for (makro of makros; track makro.key) {
+            <div
+              appMakrobalken
+              [name]="makro.name"
+              [bilanz]="bilanz()[makro.key]"
+              [ziel]="ziel()?.[makro.key] ?? null"
+            ></div>
+          }
+        </div>
+        <dl class="protokoll-daten">
+          <div>
+            <dt>Zielstand</dt>
+            <dd>{{ tag() ? 'Festgehalten' : 'Profilvorschau' }}</dd>
+          </div>
+          <div>
+            <dt>Rundung</dt>
+            <dd>{{ regeln.kcalRundung }} kcal / 1 g</dd>
+          </div>
+        </dl>
+        <details class="messhinweise">
+          <summary>Messhinweise</summary>
+          <p class="klein">
+            {{
+              tag()
+                ? 'Ziel beim ersten Eintrag festgehalten. Profiländerungen ändern diesen Tag
+          nicht.'
+                : 'Zielvorschau aus dem aktuellen Profil. Der erste Eintrag hält dieses Ziel
+          fest.'
+            }}
+            @if (!tag()) {
+              <a routerLink="/profil">Rechenweg im Profil</a>
+            }
+          </p>
+          <p class="klein">
+            Kalorien auf {{ regeln.kcalRundung }} kcal, Makros auf ganze Gramm gerundet. Summen
+            werden vor der Rundung berechnet.
+          </p>
+        </details>
+      </div>
+    </div>
+    @if (tagesHerleitung(); as herleitung) {
+      <details class="tagesherleitung">
+        <summary>Rechenweg dieses Tages</summary>
+        <app-ziel-herleitung [ergebnis]="herleitung" />
+      </details>
+    }
+    <a class="knopf primaer erfassen" routerLink="/produkt" [queryParams]="{ datum: datum() }"
+      ><svg appSystemSymbol name="plus"></svg>Produkt erfassen</a
+    >
+    <section class="abschnitt" aria-labelledby="eintraege-titel">
+      <div class="abschnittkopf">
+        <h2 id="eintraege-titel">Einträge</h2>
+        <span class="system-label">{{ eintraege().length }} erfasst</span>
+      </div>
+      @if (!eintraege().length) {
+        <p class="leerzustand">
+          Für diesen Tag ist noch nichts erfasst. Füge ein Produkt und seine Menge in Gramm hinzu.
+        </p>
+      } @else {
+        <ul class="eintragsliste staffel">
+          @for (eintrag of eintraege(); track eintrag.id) {
+            <li>
+              <div class="eintragsdaten">
+                <strong>{{ eintrag.name }}</strong>
+                @if (eintrag.marke) {
+                  <span class="klein">{{ eintrag.marke }}</span>
+                }
+                <span class="messzahl klein"
+                  >{{ zahl(eintrag.mengeG, 1) }} g · {{ eintragText(eintrag) }}</span
+                >
+              </div>
+              <button [attr.aria-label]="eintrag.name + ' löschen'" (click)="loeschen(eintrag.id)">
+                <svg appSystemSymbol name="loeschen"></svg>Löschen
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+    @if (meldung()) {
+      <p class="statuszeile" role="status">{{ meldung() }}</p>
+    }
+  }
+  @if (tagebuch.hinweis() || profil.hinweis()) {
+    <p class="meldung" role="status">{{ tagebuch.hinweis() || profil.hinweis() }}</p>
+  }
+</section>

@@ -26,3 +26,6 @@ dist
 .env
 .env.local
 *.tsbuildinfo
+
+# Angular
+/.angular
