@@ -12,6 +12,7 @@ import {
 import { BarcodeFormat, BrowserMultiFormatOneDReader, IScannerControls } from '@zxing/browser';
 import { DecodeHintType } from '@zxing/library';
 
+// Text fuer jeden Fehlerzustand des Scanners.
 const fehlermeldungen: Record<string, string> = {
   unsicher:
     'Die Kamera ist hier gesperrt, weil diese Seite nicht über HTTPS geladen wurde. Öffne die HTTPS-Vorschau oder verwende das Eingabefeld.',
@@ -25,25 +26,30 @@ const fehlermeldungen: Record<string, string> = {
     'Nach 15 Sekunden wurde kein Barcode erkannt. Du kannst erneut starten oder den Scanner abbrechen und den Code eintippen.',
 };
 
+// Der Kamera-Scanner: zeigt das Kamerabild und liest daraus einen Barcode.
 @Component({
   selector: 'app-kamera-scanner',
   templateUrl: './kamera-scanner.html',
   styles: ':host { display: contents; }',
 })
 export class KameraScanner implements AfterViewInit, OnDestroy {
+  // input: Werte von der Eltern-Seite. output: meldet ihr einen erkannten Barcode.
   readonly abfrageStatus = input('bereit');
   readonly produktname = input('');
   readonly pruefzustand = input('');
   readonly pruefcode = input('');
   readonly erkannt = output<string>();
 
+  // viewChild holt das <video>-Element aus dem HTML.
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
+  // In welchem Zustand ist der Scanner gerade, z. B. sucht, erkannt oder ein Fehler?
   readonly zustand = signal('vorbereiten');
   readonly erkannterCode = signal('');
 
   private kameraStream?: MediaStream;
   private scannerSteuerung?: IScannerControls;
   private zeitgeber?: ReturnType<typeof setTimeout>;
+  // Zaehlt jeden Start. So faellt auf, wenn ein alter Lauf zu spaet antwortet.
   private laufNummer = 0;
 
   readonly ecken = [1, 2, 3, 4];
@@ -52,6 +58,7 @@ export class KameraScanner implements AfterViewInit, OnDestroy {
     ['abgebrochen', 'erlaubnis', 'keine_kamera', 'fehler'].includes(this.zustand()),
   );
   readonly fehlertext = computed(() => fehlermeldungen[this.zustand()] ?? '');
+  // Dieser Text wird von Screenreadern vorgelesen.
   readonly liveMeldung = computed(() => {
     const code = this.erkannterCode();
     if (this.abfrageStatus() === 'treffer')
@@ -82,11 +89,13 @@ export class KameraScanner implements AfterViewInit, OnDestroy {
     this.scannerStarten();
   }
 
+  // Beim Verlassen der Seite die Kamera sicher ausschalten.
   ngOnDestroy() {
     ++this.laufNummer;
     this.ressourcenStoppen();
   }
 
+  // Stoppt Scanner, Zeitgeber und Kamera. Sonst bliebe die Kamera weiter an.
   private ressourcenStoppen() {
     clearTimeout(this.zeitgeber);
     this.scannerSteuerung?.stop();
@@ -99,6 +108,7 @@ export class KameraScanner implements AfterViewInit, OnDestroy {
     element.srcObject = null;
   }
 
+  // Uebersetzt Fehlernamen des Browsers in unsere Zustaende.
   private fehlerEinordnen(fehler: unknown) {
     const name = (fehler as Error)?.name;
     if (name === 'NotAllowedError' || name === 'SecurityError') return 'erlaubnis';
@@ -112,11 +122,13 @@ export class KameraScanner implements AfterViewInit, OnDestroy {
     this.zustand.set('abgebrochen');
   }
 
+  // Startet den Scanner: Kamera anfragen, Bild anzeigen, Barcode suchen.
   async scannerStarten() {
     const dieseNummer = ++this.laufNummer;
     this.ressourcenStoppen();
     this.erkannterCode.set('');
 
+    // Die Kamera funktioniert nur ueber HTTPS oder auf localhost.
     if (!window.isSecureContext) {
       this.zustand.set('unsicher');
       return;
@@ -128,6 +140,7 @@ export class KameraScanner implements AfterViewInit, OnDestroy {
 
     this.zustand.set('vorbereiten');
     try {
+      // Fragt nach der Kamera-Erlaubnis. environment heisst: moeglichst die hintere Kamera.
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: { facingMode: { ideal: 'environment' } },
@@ -143,10 +156,12 @@ export class KameraScanner implements AfterViewInit, OnDestroy {
       }
 
       this.kameraStream = stream;
+      // Der Leser aus der Bibliothek zxing, nur fuer die Barcodes EAN-13 und EAN-8.
       const leser = new BrowserMultiFormatOneDReader(
         new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8]]]),
       );
       this.zustand.set('sucht');
+      // Prueft laufend das Kamerabild. Bei einem Treffer laeuft die Funktion unten.
       this.scannerSteuerung = await leser.decodeFromStream(
         stream,
         this.video().nativeElement,
@@ -167,6 +182,7 @@ export class KameraScanner implements AfterViewInit, OnDestroy {
         this.scannerSteuerung?.stop();
         return;
       }
+      // Nach 15 Sekunden ohne Treffer aufhoeren.
       this.zeitgeber = setTimeout(() => {
         if (dieseNummer !== this.laufNummer || this.zustand() !== 'sucht') return;
         this.zustand.set('zeitlimit');
@@ -179,6 +195,7 @@ export class KameraScanner implements AfterViewInit, OnDestroy {
     }
   }
 
+  // Setzt den Cursor ins Barcode-Feld.
   eingabefeldFokussieren() {
     document.querySelector<HTMLElement>('#barcode-eingabe')?.focus();
   }

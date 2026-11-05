@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
+// Zeigt einen Wert an. Ab 6 Zeichen wird er markiert, damit das CSS die Schrift verkleinert.
 @Component({
   selector: 'app-glyphen-text',
   template: `<span class="glyphen-text">

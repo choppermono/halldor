@@ -4,6 +4,7 @@ import { Onboarding } from './views/onboarding';
 import { Profil } from './views/profil';
 import { ProduktBestaetigen } from './views/produkt-bestaetigen';
 
+// Welche Adresse zeigt welche Seite? Jede Route ist ein Bildschirm der App.
 export const routes: Routes = [
   { path: '', component: Heute, pathMatch: 'full', title: 'Heute · Trackify' },
   { path: 'profil', component: Profil, title: 'Profil · Trackify' },
@@ -15,5 +16,6 @@ export const routes: Routes = [
   },
   { path: 'onboarding', component: Onboarding, title: 'Einrichtung · Trackify' },
   { path: 'produkt', component: ProduktBestaetigen, title: 'Produkt erfassen · Trackify' },
+  // Unbekannte Adressen fuehren zurueck auf die Startseite.
   { path: '**', redirectTo: '' },
 ];

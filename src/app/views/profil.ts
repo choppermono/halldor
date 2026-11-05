@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { ProfilFormular } from '../components/profil-formular';
 import { ProfilService } from '../services/profil.service';
 
+// Profilseite: dasselbe Formular wie bei der Einrichtung, hier zum Aendern der Daten.
 @Component({
   selector: 'app-profil',
   imports: [ProfilFormular],
@@ -27,6 +28,7 @@ import { ProfilService } from '../services/profil.service';
   `,
 })
 export class Profil {
+  // Profil frisch aus dem Speicher laden.
   constructor() {
     inject(ProfilService).profilLaden();
   }

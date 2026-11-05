@@ -1,8 +1,10 @@
 import { Speicherstatus, SpeicherstatusWert } from './speicher';
 
+// Darf gespeichert werden? Nur wenn der Speicher leer oder sauber geladen ist.
 export function speicherLesbar(status: SpeicherstatusWert) {
   return status === Speicherstatus.leer || status === Speicherstatus.geladen;
 }
+// Macht aus einem Speicherstatus einen verstaendlichen Text. Ist alles gut, bleibt er leer.
 export function speicherhinweis(status: SpeicherstatusWert) {
   if (speicherLesbar(status) || status === Speicherstatus.gespeichert) return '';
   if (status === Speicherstatus.speicherVoll)

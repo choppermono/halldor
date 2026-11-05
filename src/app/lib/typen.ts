@@ -1,5 +1,6 @@
 // Die Datenformen der App an einer Stelle.
 
+// Alle Fehlerarten, die der Rechenkern melden kann.
 export type FehlerStatus =
   | 'datum_ungueltig'
   | 'geburt_in_zukunft'
@@ -24,6 +25,7 @@ export type FehlerStatus =
   | 'gewicht_am_stichtag_fehlt'
   | 'hinweis_offen';
 
+// Der Rechenweg: welche Werte in die Berechnung eingeflossen sind. ? heisst "optional".
 export interface Herleitung {
   formel: string;
   bmrKcal: number | null;
@@ -44,6 +46,8 @@ export interface Herleitung {
   kcal?: number;
 }
 
+// Eine Rechnung liefert immer eines von beiden: Ok mit Wert oder Fehler mit Meldung.
+// <T> ist ein Platzhalter fuer den Typ des Werts, z. B. number.
 export interface Ok<T> {
   status: 'ok';
   wert: T;
@@ -58,8 +62,10 @@ export interface Fehler {
   rateInSpanne?: boolean;
 }
 
+// Das | heisst "oder": Ein Ergebnis ist entweder Ok oder Fehler.
 export type Ergebnis<T> = Ok<T> | Fehler;
 
+// Ein gemessenes Gewicht an einem bestimmten Tag.
 export interface Gewichtseintrag {
   datum: string;
   kg: number | null;
@@ -78,12 +84,14 @@ export interface Profil {
   gewichtsverlauf: Gewichtseintrag[];
 }
 
+// Die drei Makronaehrstoffe in Gramm.
 export interface Makros {
   proteinG: number;
   fettG: number;
   kohlenhydrateG: number;
 }
 
+// Das Tagesziel: Kalorien plus Makros. extends uebernimmt die Felder von Makros.
 export interface ZielWert extends Makros {
   kcal: number;
   untergrenzeAktiv: boolean;
@@ -92,11 +100,14 @@ export interface ZielWert extends Makros {
 
 export type ZielErgebnis = Ergebnis<ZielWert>;
 
+// Die erlaubten Namen der Naehrwerte. Ein Tippfehler faellt so schon beim Bauen auf.
 export type NaehrwertKey =
   'kcal' | 'proteinG' | 'fettG' | 'kohlenhydrateG' | 'zuckerG' | 'gesaettigtG' | 'salzG';
 
+// Naehrwerte pro 100 g. null heisst: Der Wert ist unbekannt.
 export type Naehrwerte = Partial<Record<NaehrwertKey, number | null>>;
 
+// Ein Produkt, wie es aus dem Formular kommt.
 export interface ProduktEingabe {
   name: string;
   marke: string | null;
@@ -104,23 +115,27 @@ export interface ProduktEingabe {
   pro100g: Naehrwerte;
 }
 
+// Ein erfasstes Produkt im Tagebuch, dazu Kennung, Zeit und Menge in Gramm.
 export interface Eintrag extends ProduktEingabe {
   id: string;
   zeit: string;
   mengeG: number;
 }
 
+// Das Ziel, wie es am Tag festgehalten wurde, mit Rechenweg und Datum.
 export interface TagesZiel extends ZielWert {
   herleitung: Herleitung;
   erfasstAm: string;
 }
 
+// Ein Tag im Tagebuch: Datum, festgehaltenes Ziel und alle Eintraege.
 export interface Tag {
   datum: string;
   ziel: TagesZiel;
   eintraege: Eintrag[];
 }
 
+// Alles, was im Browser gespeichert wird, als ein einziges Objekt.
 export interface Dokument {
   version: number;
   revision: number;

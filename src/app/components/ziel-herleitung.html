@@ -1,7 +1,9 @@
+<!-- Kurze Namen: e ist das Ergebnis, h der Rechenweg. -->
 @let e = ergebnis(); @let h = e.herleitung;
 <section class="ziel-herleitung abschnitt" aria-labelledby="ziel-titel">
   <p class="system-label">Schätzung / pro Tag</p>
   <h2 id="ziel-titel">Dein Rechenweg</h2>
+  <!-- Hat geklappt: Ziel und Makros anzeigen. Sonst die Fehlermeldung. -->
   @if (e.status === 'ok') {
     <p class="ziel-zahl">
       <span class="ziel-naeherung">Etwa</span> {{ kalorien(e.wert.kcal) }}
@@ -45,6 +47,7 @@
     </div>
   }
   @if (h.bmrKcal !== null && h.bmrKcal !== undefined) {
+    <!-- Aufklappbarer Rechenweg. -->
     <details class="rechen-details">
       <summary>Berechnung im Detail</summary>
       <dl class="rechenweg">

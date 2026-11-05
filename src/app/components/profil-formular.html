@@ -1,3 +1,4 @@
+<!-- Profilformular. [(ngModel)] verbindet jedes Feld in beide Richtungen mit einem Signal. -->
 <form class="profil-formular" ngNativeValidate (ngSubmit)="speichern()" (input)="meldung.set('')">
   <fieldset class="formulargruppe">
     <legend><span class="register-index">01</span> Körperdaten</legend>
@@ -77,6 +78,7 @@
       /></label>
     }
   </fieldset>
+  <!-- Zielberechnung, sobald alle Angaben da sind. -->
   @if (vollstaendig()) {
     <app-ziel-herleitung [ergebnis]="vorschau()" />
   } @else {

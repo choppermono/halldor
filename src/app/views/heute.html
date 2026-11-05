@@ -1,7 +1,9 @@
+<!-- Startseite. Die Daten kommen aus heute.ts, (click) reagiert auf einen Klick. -->
 <section class="ansicht heute">
   <p class="system-label seitenrubrik">Ernährung / Tagesprotokoll</p>
   <div class="heute-kopf">
     <h1>{{ datum() === heute() ? 'Heute.' : 'Rückblick.' }}</h1>
+    <!-- Tag wechseln: mit den Pfeilen oder der Datumsauswahl. -->
     <div class="datumswechsler" aria-label="Tag auswählen">
       <button
         class="datum-pfeil"
@@ -42,12 +44,14 @@
   @if (datum() !== heute()) {
     <button class="textknopf" (click)="wechseln(heute())">Zu heute</button>
   }
+  <!-- @if zeigt etwas nur unter einer Bedingung. Ohne Profil gibt es noch kein Ziel. -->
   @if (!profil.profil()) {
     <p class="leerzustand">
       Erfasse deine Körperdaten, damit hier dein Tagesziel und die Bilanz erscheinen.
     </p>
     <a class="knopf primaer" routerLink="/onboarding">Profil einrichten</a>
   } @else {
+    <!-- Bogen mit den erfassten Kalorien und dem Tagesziel, darunter die Makros. -->
     <div class="tagesuebersicht">
       <div class="tagesmessung">
         <app-tages-bogen
@@ -87,6 +91,7 @@
       <div class="makro-protokoll">
         <p class="system-label">Makros / erfasst : Ziel</p>
         <div class="makros staffel">
+          <!-- @for wiederholt das Element für jeden Wert in der Liste. -->
           @for (makro of makros; track makro.key) {
             <div
               appMakrobalken
@@ -136,6 +141,7 @@
     <a class="knopf primaer erfassen" routerLink="/produkt" [queryParams]="{ datum: datum() }"
       ><svg appSystemSymbol name="plus"></svg>Produkt erfassen</a
     >
+    <!-- Liste aller Einträge dieses Tages. -->
     <section class="abschnitt" aria-labelledby="eintraege-titel">
       <div class="abschnittkopf">
         <h2 id="eintraege-titel">Einträge</h2>

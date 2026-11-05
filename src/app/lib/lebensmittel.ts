@@ -1,3 +1,4 @@
+// Alles rund ums Produkt: Eingaben pruefen und die Tagesbilanz zusammenzaehlen.
 import { Eintrag, NaehrwertKey, Naehrwerte, ProduktEingabe } from './typen';
 
 // UNBELEGT: technische Erfassungsgrenzen, keine Portions- oder Verzehrempfehlung.
@@ -10,6 +11,7 @@ export const PRODUKT_GRENZEN = Object.freeze({
   nameMax: 200,
 });
 
+// So ist ein Naehrwert beschrieben: interner Name, Anzeigename, Einheit und Hoechstwert.
 export interface Naehrwert {
   key: NaehrwertKey;
   label: string;
@@ -18,6 +20,7 @@ export interface Naehrwert {
   optional?: boolean;
 }
 
+// Liste aller Naehrwerte. Formular, Pruefung und Bilanz arbeiten alle damit.
 export const NAEHRWERTE: readonly Naehrwert[] = Object.freeze([
   { key: 'kcal', label: 'Energie', einheit: 'kcal', max: PRODUKT_GRENZEN.kcalMax },
   { key: 'proteinG', label: 'Protein', einheit: 'g', max: PRODUKT_GRENZEN.grammMax },
@@ -34,6 +37,7 @@ export const NAEHRWERTE: readonly Naehrwert[] = Object.freeze([
   { key: 'salzG', label: 'Salz', einheit: 'g', max: PRODUKT_GRENZEN.grammMax, optional: true },
 ] satisfies Naehrwert[]);
 
+// Macht aus einem Wert eine gueltige Zahl. Geht das nicht, kommt null fuer "unbekannt".
 export function zahlOderUnbekannt(wert: unknown, max: number): number | null {
   if (wert === null || wert === undefined || wert === '' || typeof wert === 'boolean') return null;
   const zahl = typeof wert === 'string' && wert.trim() !== '' ? Number(wert) : wert;
@@ -42,6 +46,7 @@ export function zahlOderUnbekannt(wert: unknown, max: number): number | null {
     : null;
 }
 
+// Das Resultat der Pruefung: entweder ok mit dem Produkt oder ein Fehler mit Meldung.
 export type ProduktPruefung =
   | { status: 'ok'; wert: ProduktEingabe }
   | {
@@ -54,6 +59,7 @@ export type ProduktPruefung =
       meldung: string;
     };
 
+// Prueft Name, Barcode, Marke und Naehrwerte, bevor ein Produkt gespeichert wird.
 export function produktPruefen(produkt: ProduktEingabe): ProduktPruefung {
   if (
     !produkt ||
@@ -103,6 +109,7 @@ export function produktPruefen(produkt: ProduktEingabe): ProduktPruefung {
 export type MengenPruefung =
   { status: 'ok'; wert: number } | { status: 'menge_ungueltig'; meldung: string };
 
+// Prueft, ob die Menge in Gramm im erlaubten Bereich liegt.
 export function mengePruefen(mengeG: unknown): MengenPruefung {
   return Number.isFinite(mengeG) &&
     (mengeG as number) >= PRODUKT_GRENZEN.mengeMin &&
@@ -114,6 +121,7 @@ export function mengePruefen(mengeG: unknown): MengenPruefung {
       };
 }
 
+// Summe eines Naehrwerts: die bekannte Menge und wie viele Eintraege keinen Wert haben.
 export interface Teilbilanz {
   bekannt: number;
   unbekannt: number;
@@ -121,12 +129,14 @@ export interface Teilbilanz {
 }
 export type Bilanz = Record<NaehrwertKey, Teilbilanz>;
 
+// Zaehlt pro Naehrwert alles zusammen, was an einem Tag erfasst wurde.
 export function bilanzBerechnen(eintraege: Eintrag[]): Bilanz {
   const bilanz = {} as Bilanz;
   for (const feld of NAEHRWERTE) {
     let bekannt = 0;
     let unbekannt = 0;
     for (const eintrag of Array.isArray(eintraege) ? eintraege : []) {
+      // Die Werte gelten pro 100 g, darum: Wert x Menge / 100. Fehlt ein Wert: unbekannt.
       const wert = eintrag?.pro100g?.[feld.key];
       if (
         !Number.isFinite(wert) ||

@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
+// Die Zeichenpfade der kleinen Symbole (SVG).
 const pfade = {
   links: 'm14 6-6 6 6 6M8 12h13',
   rechts: 'm10 6 6 6-6 6M3 12h13',
@@ -24,5 +25,6 @@ const pfade = {
 })
 export class SystemSymbol {
   readonly name = input.required<keyof typeof pfade>();
+  // Sucht zum Namen den passenden Pfad.
   readonly pfad = computed(() => pfade[this.name()]);
 }

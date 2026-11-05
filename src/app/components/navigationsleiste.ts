@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 
+// Die untere Navigation mit den Links zu den Seiten.
 @Component({
   selector: 'app-navigationsleiste',
   imports: [RouterLink, RouterLinkActive],
@@ -33,6 +34,7 @@ import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/rou
   styles: ':host { display: contents; }',
 })
 export class Navigationsleiste {
+  // output: meldet der Eltern-Komponente die aktuelle Hoehe der Leiste.
   readonly hoehe = output<string>();
   private readonly leiste = viewChild.required<ElementRef<HTMLElement>>('leiste');
 
@@ -43,6 +45,7 @@ export class Navigationsleiste {
     matrixParams: 'ignored',
     fragment: 'ignored',
   };
+  // Die Links der Leiste. symbol ist der Pfad fuer das kleine SVG-Bild.
   readonly ziele = [
     { name: 'Heute', pfad: '/', symbol: 'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9' },
     {
@@ -57,6 +60,7 @@ export class Navigationsleiste {
     },
   ];
 
+  // Misst die Leiste, sobald sie angezeigt wird, und danach bei jeder Groessenaenderung.
   constructor() {
     const aufraeumen = inject(DestroyRef);
     afterNextRender(() => {

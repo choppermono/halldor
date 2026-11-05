@@ -15,6 +15,7 @@ import { ProfilService } from '../services/profil.service';
 import { DatumFeld } from './datum-feld';
 import { ZielHerleitung } from './ziel-herleitung';
 
+// Das Formular fuer Koerperdaten und Ziel. Einrichtung und Profilseite nutzen es beide.
 @Component({
   selector: 'app-profil-formular',
   imports: [FormsModule, DatumFeld, ZielHerleitung],
@@ -22,6 +23,7 @@ import { ZielHerleitung } from './ziel-herleitung';
   styles: ':host { display: contents; }',
 })
 export class ProfilFormular {
+  // input: kommt von der Eltern-Seite. output: meldet ihr, dass gespeichert wurde.
   readonly onboarding = input(false, { transform: booleanAttribute });
   readonly gespeichert = output<void>();
 
@@ -41,6 +43,7 @@ export class ProfilFormular {
     'Körperlich sehr anstrengender Alltag',
   ];
 
+  // Ein Signal pro Feld. ?? heisst: Ohne gespeicherten Wert gilt der Standard rechts davon.
   readonly geschlecht = signal(this.bestehend?.geschlecht ?? '');
   readonly geburtsdatum = signal(this.bestehend?.geburtsdatum ?? '');
   readonly groesseCm = signal<number | null>(this.bestehend?.groesseCm ?? null);
@@ -55,6 +58,7 @@ export class ProfilFormular {
   readonly meldung = signal('');
   readonly erfolgreich = signal(false);
 
+  // Baut aus allen Feldern ein Profil, das noch nicht gespeichert ist.
   private readonly entwurf = computed<Profil>(() => ({
     geschlecht: this.geschlecht(),
     geburtsdatum: this.geburtsdatum(),
@@ -70,9 +74,11 @@ export class ProfilFormular {
       { datum: this.heute, kg: this.gewichtKg() },
     ].sort((a, b) => a.datum.localeCompare(b.datum)),
   }));
+  // Rechnet das Ziel schon beim Tippen aus, damit man das Resultat sofort sieht.
   readonly vorschau = computed(() =>
     zielBerechnen({ ...this.entwurf(), hinweisBestaetigt: true }, this.heute),
   );
+  // Sind alle Pflichtfelder ausgefuellt? Erst dann erscheint die Zielberechnung.
   readonly vollstaendig = computed(
     () =>
       !!this.geschlecht() &&
@@ -81,6 +87,7 @@ export class ProfilFormular {
       this.gewichtKg() !== null,
   );
 
+  // Speichert ueber den Service. Bei Erfolg wird die Eltern-Seite benachrichtigt.
   speichern() {
     const ergebnis = this.dienst.profilSpeichern(this.entwurf(), lokalesDatum());
     const ok = ergebnis.status === 'ok';

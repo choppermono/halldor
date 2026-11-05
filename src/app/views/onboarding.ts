@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { ProfilFormular } from '../components/profil-formular';
 import { ProfilService } from '../services/profil.service';
 
+// Einrichtung beim ersten Start: zeigt das Profil-Formular, danach geht es zur Startseite.
 @Component({
   selector: 'app-onboarding',
   imports: [ProfilFormular],
@@ -17,6 +18,7 @@ import { ProfilService } from '../services/profil.service';
 export class Onboarding {
   private readonly router = inject(Router);
 
+  // Profil frisch aus dem Speicher laden.
   constructor() {
     inject(ProfilService).profilLaden();
   }

@@ -3,6 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { ProduktBestaetigen } from './produkt-bestaetigen';
 
+// Die Scan-Seite ist die Produktseite mit eingeschaltetem Scanner.
+// Diese Fehleransichten lassen sich im Entwicklungsserver ueber die Adresse testen.
 const pruefzustaende = ['erlaubnis', 'keine_kamera'];
 
 // Die Prueffenster gibt es nur im Entwicklungsserver: Ohne Kamera laesst sich der

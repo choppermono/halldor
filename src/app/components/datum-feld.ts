@@ -1,6 +1,7 @@
 import { booleanAttribute, Component, input, model } from '@angular/core';
 import { SystemSymbol } from './system-symbol';
 
+// Ein Datumsfeld mit Kalender-Symbol.
 @Component({
   selector: 'app-datum-feld',
   imports: [SystemSymbol],
@@ -19,6 +20,7 @@ import { SystemSymbol } from './system-symbol';
   styles: ':host { display: contents; }',
 })
 export class DatumFeld {
+  // model(): ein Wert, den Eltern-Komponente und Feld gemeinsam lesen und aendern koennen.
   readonly wert = model('');
   readonly min = input<string>();
   readonly max = input<string>();

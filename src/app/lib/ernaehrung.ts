@@ -1,3 +1,5 @@
+// Der Rechenkern: berechnet aus den Koerperdaten das Kalorien- und Makroziel.
+// Reine Funktionen ohne Angular: Gleiche Eingabe ergibt immer das gleiche Ergebnis.
 import {
   Ergebnis,
   Fehler,
@@ -9,6 +11,7 @@ import {
   ZielErgebnis,
 } from './typen';
 
+// Alle Zahlen und Regeln der Berechnung. Object.freeze verhindert, dass sie jemand aendert.
 // Fachliche Zahlen ausschliesslich hier. Einordnung: Quellen-Fachlogik.md im Modul-Vault.
 export const REGELN = Object.freeze({
   // Belegt: Mifflin et al. 1990, doi:10.1093/ajcn/51.2.241.
@@ -45,6 +48,7 @@ export const REGELN = Object.freeze({
   prozent: 100,
 });
 
+// Die drei erlaubten Ziele.
 const ziele = ['abnehmen', 'halten', 'aufbauen'];
 const basisLeer: Herleitung = {
   formel: '',
@@ -53,6 +57,7 @@ const basisLeer: Herleitung = {
   rateProzent: null,
   gewichtKg: null,
 };
+// Zwei Helfer, damit jede Rechnung ihr Resultat in derselben Form zurueckgibt.
 function ok<T>(wert: T, herleitung: Partial<Herleitung> = {}): Ok<T> {
   return { status: 'ok', wert, herleitung: { ...basisLeer, ...herleitung } };
 }
@@ -64,10 +69,12 @@ function fehler(
 ): Fehler {
   return { status, meldung, herleitung: { ...basisLeer, ...herleitung }, ...extra };
 }
+// Prueft: Ist der Wert eine Zahl zwischen min und max?
 function imBereich(wert: unknown, min: number, max: number): wert is number {
   return Number.isFinite(wert) && (wert as number) >= min && (wert as number) <= max;
 }
 
+// Prueft, ob ein Datum wirklich existiert, auch mit Schaltjahren. Der 30.02. faellt durch.
 export function datumPruefen(
   datum: unknown,
 ): Ergebnis<{ jahr: number; monat: number; tag: number }> {
@@ -81,6 +88,7 @@ export function datumPruefen(
   return ok({ jahr, monat, tag }, { formel: 'Gregorianischer Kalender' });
 }
 
+// Berechnet das Alter am Stichtag. War der Geburtstag noch nicht, zaehlt ein Jahr weniger.
 export function alterBerechnen(geburtsdatum: string, stichtag: string): Ergebnis<number> {
   const geburt = datumPruefen(geburtsdatum);
   const heute = datumPruefen(stichtag);
@@ -98,6 +106,7 @@ export function alterBerechnen(geburtsdatum: string, stichtag: string): Ergebnis
   return ok(alter, { formel: 'Vollendete Lebensjahre am Stichtag', geburtsdatum, stichtag, alter });
 }
 
+// Prueft das Ziel. Unter 18 Jahren gibt es kein Abnehmziel.
 export function zielPruefen(ziel: string, alter: unknown): Ergebnis<string> {
   if (
     !Number.isInteger(alter) ||
@@ -114,6 +123,8 @@ export function zielPruefen(ziel: string, alter: unknown): Ergebnis<string> {
   return ok(ziel, { formel: 'Unter 18 kein Abnehmziel', alter, ziel });
 }
 
+// Grundumsatz: so viele Kalorien braucht der Koerper pro Tag in Ruhe.
+// Formel von Mifflin-St Jeor: 10 x kg + 6.25 x cm - 5 x Alter, dann +5 (m) oder -161 (w).
 export function grundumsatzBerechnen(angaben: {
   geschlecht: string;
   gewichtKg: number | null;
@@ -152,6 +163,7 @@ export function grundumsatzBerechnen(angaben: {
   return ok(bmrKcal, herleitung);
 }
 
+// Gesamtumsatz: Grundumsatz mal Aktivitaetsfaktor, also der Verbrauch im Alltag.
 export function gesamtumsatzBerechnen(bmrKcal: unknown, aktivitaet: number): Ergebnis<number> {
   if (!Number.isFinite(bmrKcal) || (bmrKcal as number) <= 0)
     return fehler('grundumsatz_unplausibel', 'Ein positiver Grundumsatz ist erforderlich.');
@@ -168,6 +180,7 @@ export function gesamtumsatzBerechnen(bmrKcal: unknown, aktivitaet: number): Erg
   });
 }
 
+// Verteilt die Kalorien: Protein und Fett nach Koerpergewicht, der Rest sind Kohlenhydrate.
 export function makrosBerechnen(kcal: number, gewichtKg: unknown): Ergebnis<Makros> {
   if (
     !Number.isFinite(kcal) ||
@@ -199,6 +212,7 @@ export function makrosBerechnen(kcal: number, gewichtKg: unknown): Ergebnis<Makr
   );
 }
 
+// Zielkalorien: Gesamtumsatz minus Defizit (abnehmen) oder plus Zuschlag (aufbauen).
 export function zielkalorienBerechnen(angaben: {
   tdeeKcal: number;
   gewichtKg: unknown;
@@ -223,9 +237,11 @@ export function zielkalorienBerechnen(angaben: {
       `Die Rate muss zwischen ${REGELN.rateMin} und ${REGELN.rateMax} Prozent pro Woche liegen.`,
     );
   const rate = ziel === 'halten' ? 0 : (rateProzent as number);
+  // Wie viele kg pro Woche? Daraus folgt, wie viele kcal pro Tag dazukommen oder wegfallen.
   const kgJeWoche = (gewichtKg * rate) / REGELN.prozent;
   const aenderungKcal = (kgJeWoche * REGELN.kcalJeKg) / REGELN.tageJeWoche;
   const kcal = tdeeKcal + (ziel === 'abnehmen' ? -aenderungKcal : aenderungKcal);
+  // So viele kcal brauchen Protein und Fett allein. Das Ziel darf nicht darunter liegen.
   const ankerKcal =
     gewichtKg *
     (REGELN.proteinJeKg * REGELN.energie.protein + REGELN.fettJeKg * REGELN.energie.fett);
@@ -264,6 +280,7 @@ export function zielkalorienBerechnen(angaben: {
   return ok(kcal, herleitung);
 }
 
+// Prueft das ganze Profil. Der erste Fehler wird sofort gemeldet.
 export function profilPruefen(profil: Profil | null, stichtag: string): Ergebnis<Profil> {
   if (!profil || typeof profil !== 'object')
     return fehler('profil_fehlt', 'Erfasse zuerst deine Körperdaten.');
@@ -285,6 +302,7 @@ export function profilPruefen(profil: Profil | null, stichtag: string): Ergebnis
       );
     vorher = eintrag.datum;
   }
+  // Nimmt das letzte Gewicht, das am Stichtag schon bekannt war.
   const gewicht = profil.gewichtsverlauf.filter((eintrag) => eintrag.datum <= stichtag).at(-1);
   if (!gewicht)
     return fehler('gewicht_am_stichtag_fehlt', 'Für diesen Stichtag liegt noch kein Gewicht vor.');
@@ -302,6 +320,8 @@ export function profilPruefen(profil: Profil | null, stichtag: string): Ergebnis
   return ok(profil, bmr.herleitung);
 }
 
+// Die Hauptfunktion: Profil pruefen, dann Schritt fuer Schritt zum Tagesziel rechnen.
+// Ablauf: Grundumsatz -> Gesamtumsatz -> Zielkalorien -> Makros.
 export function zielBerechnen(profil: Profil | null, stichtag: string): ZielErgebnis {
   const eingabe = profilPruefen(profil, stichtag);
   if (eingabe.status !== 'ok') return eingabe;

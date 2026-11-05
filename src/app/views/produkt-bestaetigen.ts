@@ -24,12 +24,14 @@ import { produktLaden } from '../lib/openfoodfacts';
 import { NaehrwertKey, Naehrwerte, ProduktEingabe } from '../lib/typen';
 import { TagebuchService } from '../services/tagebuch.service';
 
+// Erzeugt alle Naehrwerte mit null, also "unbekannt".
 const leereNaehrwerte = () =>
   Object.fromEntries(NAEHRWERTE.map((feld) => [feld.key, null])) as Record<
     NaehrwertKey,
     number | null
   >;
 
+// Produkt erfassen in zwei Schritten: 1. Produkt finden oder eintippen, 2. Menge angeben.
 @Component({
   selector: 'app-produkt-bestaetigen',
   imports: [FormsModule, RouterLink, GlyphenText, KameraScanner, SystemSymbol],
@@ -37,6 +39,7 @@ const leereNaehrwerte = () =>
   styles: ':host { display: contents; }',
 })
 export class ProduktBestaetigen implements OnDestroy {
+  // input(): Werte, die von der Eltern-Komponente hereinkommen (hier von Scan).
   readonly scanner = input(false, { transform: booleanAttribute });
   readonly scannerPruefzustand = input('');
   readonly scannerPruefcode = input('');
@@ -54,12 +57,14 @@ export class ProduktBestaetigen implements OnDestroy {
   readonly hauptwerte = NAEHRWERTE.slice(0, 4);
   readonly grenzen = PRODUKT_GRENZEN;
 
+  // Fuer welchen Tag wird erfasst? Das steht in der Adresse, sonst gilt heute.
   readonly datum = computed(() => {
     const wert = this.abfrage().get('datum');
     return wert !== null && datumPruefen(wert).status === 'ok' && wert <= lokalesDatum()
       ? wert
       : lokalesDatum();
   });
+  // Der Zustand der Seite. Jede Aenderung aktualisiert automatisch die Anzeige.
   readonly barcode = signal('');
   readonly laden = signal(false);
   readonly suchmeldung = signal('');
@@ -78,6 +83,7 @@ export class ProduktBestaetigen implements OnDestroy {
   // Formular noch fuellen.
   private anfrageNummer = 0;
 
+  // Fasst alle Formularfelder zu einem Produkt zusammen.
   private readonly normalisiert = computed<ProduktEingabe>(() => ({
     name: this.name(),
     marke: this.marke() || null,
@@ -85,6 +91,7 @@ export class ProduktBestaetigen implements OnDestroy {
     pro100g: this.pro100g(),
   }));
 
+  // Laeuft beim Verlassen der Seite: Eine spaete Antwort wird damit ignoriert.
   ngOnDestroy() {
     ++this.anfrageNummer;
   }
@@ -95,6 +102,7 @@ export class ProduktBestaetigen implements OnDestroy {
     });
   }
 
+  // Aendert einen Naehrwert und laesst die anderen gleich.
   naehrwertSetzen(key: NaehrwertKey, wert: number | null) {
     this.pro100g.update((bisher) => ({ ...bisher, [key]: wert }));
   }
@@ -111,6 +119,7 @@ export class ProduktBestaetigen implements OnDestroy {
     this.mengeG.set(null);
   }
 
+  // Sucht den Barcode bei Open Food Facts und fuellt damit das Formular.
   private async suchen() {
     const nummer = ++this.anfrageNummer;
     const gesucht = this.barcode().trim();
@@ -120,7 +129,9 @@ export class ProduktBestaetigen implements OnDestroy {
     // Ein voriger Treffer darf nie mit dem neu eingegebenen Barcode gespeichert werden.
     this.ergebnisBarcode.set(null);
     this.quelle.set(false);
+    // await: warten, bis die API geantwortet hat.
     const antwort = await produktLaden(gesucht);
+    // Wurde inzwischen neu gesucht? Dann ist diese Antwort veraltet.
     if (nummer !== this.anfrageNummer) return null;
     this.laden.set(false);
     if (antwort.status !== 'gefunden') {
@@ -145,6 +156,7 @@ export class ProduktBestaetigen implements OnDestroy {
     return antwort.status;
   }
 
+  // Der Scanner hat einen Barcode gelesen: jetzt das Produkt dazu suchen.
   async scannerErkannt(code: string) {
     this.barcode.set(code);
     this.scannerAbfrageStatus.set('laedt');
@@ -154,11 +166,13 @@ export class ProduktBestaetigen implements OnDestroy {
     else if (status) this.scannerAbfrageStatus.set('abfragefehler');
   }
 
+  // Der Barcode wurde von Hand eingetippt und abgeschickt.
   eingabeSuchen() {
     this.scannerAbfrageStatus.set('manuell');
     this.suchen();
   }
 
+  // "Von Hand eintragen": laufende Suche ignorieren und Formular leeren.
   manuell() {
     ++this.anfrageNummer;
     this.laden.set(false);
@@ -169,6 +183,7 @@ export class ProduktBestaetigen implements OnDestroy {
     this.produktLeeren();
   }
 
+  // Schritt 1 fertig: Produkt pruefen, dann weiter zur Menge.
   weiter() {
     const pruefung = produktPruefen(this.normalisiert());
     if (pruefung.status !== 'ok') {
@@ -181,6 +196,7 @@ export class ProduktBestaetigen implements OnDestroy {
     this.titelFokussieren();
   }
 
+  // Schritt 2 fertig: Eintrag speichern und zurueck zur Startseite.
   bestaetigen() {
     const ergebnis = this.tagebuch.eintragHinzufuegen(
       this.datum(),
@@ -195,6 +211,7 @@ export class ProduktBestaetigen implements OnDestroy {
     this.router.navigate(['/'], { queryParams: { datum: this.datum() } });
   }
 
+  // Rechnet einen Naehrwert auf die gewaehlte Menge um: Wert x Menge / 100.
   portionText(feld: Naehrwert) {
     const wert = this.pro100g()[feld.key];
     const menge = this.mengeG();

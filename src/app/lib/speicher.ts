@@ -1,5 +1,8 @@
+// Die einzige Datei, die localStorage anfasst. localStorage ist ein kleiner Speicher
+// im Browser: Die Daten bleiben nach dem Neuladen erhalten und liegen nur auf dem Geraet.
 import { Dokument } from './typen';
 
+// Unter diesem Namen liegen die Daten. Die Version zeigt, welche Datenform sie haben.
 const speicherSchluessel = 'trackify';
 const dokumentVersion = 1;
 
@@ -26,16 +29,19 @@ export const Speicherstatus = Object.freeze({
 
 export type SpeicherstatusWert = (typeof Speicherstatus)[keyof typeof Speicherstatus];
 
+// Das Resultat beim Laden: der Status und das Dokument.
 export interface Bestand {
   status: SpeicherstatusWert;
   dokument: Dokument;
   version?: number;
 }
 
+// Das Resultat beim Speichern: bei Erfolg mit Dokument, sonst nur der Status.
 export type Schreibergebnis =
   | { status: typeof Speicherstatus.gespeichert; dokument: Dokument }
   | { status: Exclude<SpeicherstatusWert, 'gespeichert'>; revision?: number };
 
+// So sehen die Daten aus, wenn noch nichts gespeichert wurde.
 export function leeresDokumentErzeugen(): Dokument {
   // revision zaehlt jeden Schreibvorgang. Damit erkennt ein zweiter offener Tab,
   // dass er auf einem ueberholten Stand sitzt, statt ihn stillschweigend
@@ -50,10 +56,12 @@ export function leeresDokumentErzeugen(): Dokument {
   };
 }
 
+// Prueft, ob ein Wert ein echtes Objekt ist. null und Listen zaehlen nicht.
 function istObjekt(wert: unknown): wert is Record<string, unknown> {
   return wert !== null && typeof wert === 'object' && !Array.isArray(wert);
 }
 
+// Prueft, ob die Daten die richtige Form haben.
 function dokumentStatus(dokument: unknown): SpeicherstatusWert {
   if (!istObjekt(dokument) || !Number.isInteger(dokument['version'])) {
     return Speicherstatus.fremderInhalt;
@@ -73,6 +81,7 @@ function dokumentStatus(dokument: unknown): SpeicherstatusWert {
   return Speicherstatus.geladen;
 }
 
+// Liest die Daten aus dem Browser. Bei einem Problem kommt kein Absturz, sondern ein Status.
 export function dokumentLaden(): Bestand {
   let rohwert: string | null;
   try {
@@ -87,6 +96,7 @@ export function dokumentLaden(): Bestand {
 
   let dokument;
   try {
+    // localStorage speichert nur Text. JSON.parse macht daraus wieder ein Objekt.
     dokument = JSON.parse(rohwert);
   } catch {
     return { status: Speicherstatus.kaputtesJson, dokument: leeresDokumentErzeugen() };
@@ -100,6 +110,7 @@ export function dokumentLaden(): Bestand {
   return { status, dokument: leeresDokumentErzeugen() };
 }
 
+// Speichert die Daten im Browser, aber nur wenn sie gueltig und noch aktuell sind.
 // Bei Erfolg kommt das geschriebene Dokument zurueck -- mit der neuen Revision.
 // Der Aufrufer arbeitet ab dann mit diesem weiter, sonst weist ihn der naechste
 // Schreibversuch als veralteten Stand ab.
@@ -134,6 +145,7 @@ export function dokumentSpeichern(dokument: Dokument): Schreibergebnis {
     return { status: Speicherstatus.veralteterStand, revision: bestand.dokument.revision };
   }
 
+  // Revision erhoehen und als Text speichern. Ist der Speicher voll, greift der catch-Teil.
   const zuSchreiben = { ...dokument, revision: dokument.revision + 1 };
   rohwert = JSON.stringify(zuSchreiben);
 
@@ -150,6 +162,7 @@ export function dokumentSpeichern(dokument: Dokument): Schreibergebnis {
   }
 }
 
+// Loescht alle Daten, aber nur mit ausdruecklicher Bestaetigung.
 export function dokumentZuruecksetzen(bestaetigt = false) {
   // Ein automatischer Aufruf nach einem Ladefehler darf nichts loeschen.
   if (bestaetigt !== true) return { status: Speicherstatus.bestaetigungNoetig };

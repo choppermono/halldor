@@ -1,3 +1,4 @@
+<!-- Produkt erfassen in zwei Schritten: erst das Produkt, dann die Menge. -->
 <section class="ansicht produkt" [class.scanner]="scanner()">
   <a class="zurueck" routerLink="/" [queryParams]="{ datum: datum() }"
     ><svg appSystemSymbol name="links"></svg>Tagesprotokoll</a
@@ -10,6 +11,7 @@
     <li [attr.aria-current]="schritt() === 'produkt' ? 'step' : null"><span>01</span> Produkt</li>
     <li [attr.aria-current]="schritt() === 'menge' ? 'step' : null"><span>02</span> Menge</li>
   </ol>
+  <!-- Schritt 1: Produkt finden oder von Hand eintragen. -->
   @if (schritt() === 'produkt') {
     @if (scanner()) {
       <!-- @defer legt Scanner und zxing in ein eigenes Bündel, das erst hier lädt. -->
@@ -23,6 +25,7 @@
         />
       }
     }
+    <!-- Barcode eintippen. [(ngModel)] verbindet das Feld in beide Richtungen mit dem Wert. -->
     <form class="barcode-formular" ngNativeValidate (ngSubmit)="eingabeSuchen()">
       <label
         >Barcode eintippen<input
@@ -68,6 +71,7 @@
         }
       </div>
     }
+    <!-- Formular mit den Angaben. Ein Treffer von Open Food Facts füllt es vor. -->
     <form class="abschnitt" ngNativeValidate (ngSubmit)="weiter()">
       <h2>Angaben pro 100 g</h2>
       <p class="klein">
@@ -113,6 +117,7 @@
       <button class="primaer" type="submit" [disabled]="laden()">Zur Menge</button>
     </form>
   } @else {
+    <!-- Schritt 2: Menge in Gramm eingeben und speichern. -->
     <form class="mengenformular" ngNativeValidate (ngSubmit)="bestaetigen()">
       <p class="system-label">Portion / {{ datum() }}</p>
       <h2 class="produktname">{{ name() }}</h2>

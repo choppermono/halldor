@@ -14,6 +14,7 @@ import { Eintrag, Tag, ZielErgebnis, ZielWert } from '../lib/typen';
 import { ProfilService } from '../services/profil.service';
 import { TagebuchService } from '../services/tagebuch.service';
 
+// Die Startseite: zeigt fuer einen Tag das Ziel, die Bilanz und alle Eintraege.
 @Component({
   selector: 'app-heute',
   imports: [
@@ -29,10 +30,12 @@ import { TagebuchService } from '../services/tagebuch.service';
   styles: ':host { display: contents; }',
 })
 export class Heute {
+  // inject() holt Werkzeuge von Angular und unsere Services.
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly profil = inject(ProfilService);
   readonly tagebuch = inject(TagebuchService);
+  // Liest den Teil hinter dem ? in der Adresse und macht daraus ein Signal.
   private readonly abfrage = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
@@ -47,7 +50,9 @@ export class Heute {
     { key: 'kohlenhydrateG', name: 'Kohlenhydrate' },
   ] as const;
 
+  // signal: ein Wert. Aendert er sich, aktualisiert Angular die Anzeige.
   readonly heute = signal(lokalesDatum());
+  // computed: ein Wert, der aus anderen Signals berechnet wird und sich selbst aktualisiert.
   // Das Datum steht in der Adresse, damit Neuladen und Zurueck denselben Tag zeigen.
   readonly datum = computed(() => {
     const wert = this.abfrage().get('datum');
@@ -55,11 +60,14 @@ export class Heute {
       ? wert
       : this.heute();
   });
+  // Der gewaehlte Tag aus dem Tagebuch. Noch kein Eintrag? Dann undefined.
   readonly tag = computed<Tag | undefined>(() => this.tagebuch.tage()[this.datum()]);
+  // Die Eintraege des Tages, notfalls eine leere Liste.
   readonly eintraege = computed(() => {
     const eintraege = this.tag()?.eintraege;
     return Array.isArray(eintraege) ? eintraege : [];
   });
+  // Das Ziel, wie es aus dem aktuellen Profil entstehen wuerde.
   readonly vorschau = computed(() => zielBerechnen(this.profil.profil(), this.heute()));
   readonly vorschauMeldung = computed(() => {
     const vorschau = this.vorschau();
@@ -74,11 +82,14 @@ export class Heute {
     const ziel = this.tag()?.ziel;
     return ziel?.herleitung ? { status: 'ok', wert: ziel, herleitung: ziel.herleitung } : null;
   });
+  // Summe aller Eintraege des Tages. Aendern sie sich, rechnet Angular das neu.
   readonly bilanz = computed(() => bilanzBerechnen(this.eintraege()));
+  // Wie viel Prozent des Ziels schon erreicht sind, hoechstens 100. Fuer den Bogen.
   readonly anteil = computed(() => {
     const kcal = this.ziel()?.kcal ?? 0;
     return kcal > 0 ? Math.min(100, (this.bilanz().kcal.bekannt / kcal) * 100) : 0;
   });
+  // Wie viele kcal noch offen sind. Negativ heisst: ueber dem Ziel.
   readonly differenz = computed(() => {
     const ziel = this.ziel();
     return ziel ? ziel.kcal - this.bilanz().kcal.bekannt : null;
@@ -87,6 +98,7 @@ export class Heute {
     const differenz = this.differenz() ?? 0;
     return `${kalorien(Math.abs(differenz))} kcal ${differenz >= 0 ? 'bis zum Ziel' : 'über dem Ziel'}`;
   });
+  // Das Datum im Schweizer Format fuer die Anzeige, z. B. 05.11.2026.
   readonly datumBeschriftung = computed(() =>
     new Intl.DateTimeFormat('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(
       new Date(`${this.datum()}T12:00:00`),
@@ -97,11 +109,13 @@ export class Heute {
 
   readonly tagVerschieben = tagVerschieben;
 
+  // Beim Oeffnen der Seite die neuesten Daten aus dem Speicher holen.
   constructor() {
     this.profil.profilLaden();
     this.tagebuch.tagebuchLaden();
   }
 
+  // Text fuer einen Eintrag: kcal pro 100 g mal Menge geteilt durch 100.
   eintragText(eintrag: Eintrag) {
     const kcal = eintrag.pro100g.kcal;
     return Number.isFinite(kcal)
@@ -109,6 +123,7 @@ export class Heute {
       : 'Energie unbekannt';
   }
 
+  // Klappt die Datumsauswahl zu und setzt den Fokus zurueck.
   datumSchliessen() {
     const register = this.datumRegister()?.nativeElement;
     if (!register?.open) return;
@@ -116,6 +131,7 @@ export class Heute {
     register.querySelector('summary')?.focus({ preventScroll: true });
   }
 
+  // Wechselt den Tag, indem die Adresse geaendert wird. Zukuenftige Tage sind nicht erlaubt.
   wechseln(wert: string) {
     this.datumSchliessen();
     this.heute.set(lokalesDatum());
@@ -123,6 +139,7 @@ export class Heute {
       this.router.navigate(['/'], { queryParams: { datum: wert }, replaceUrl: true });
   }
 
+  // Loescht einen Eintrag ueber den Service und zeigt das Resultat als Meldung.
   loeschen(id: string) {
     const ergebnis = this.tagebuch.eintragLoeschen(this.datum(), id);
     this.meldung.set(

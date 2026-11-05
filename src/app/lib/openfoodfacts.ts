@@ -1,12 +1,16 @@
+// Holt Produktdaten von Open Food Facts, einer freien Online-Datenbank fuer Lebensmittel.
+// Man schickt einen Barcode und bekommt die Naehrwerte zurueck.
 import { NAEHRWERTE, PRODUKT_GRENZEN, zahlOderUnbekannt } from './lebensmittel';
 import { NaehrwertKey, Naehrwerte } from './typen';
 
+// Nur diese Felder anfragen, damit die Antwort klein bleibt.
 const felder =
   'code,product_name,product_name_de,brands,nutriments,serving_quantity,serving_quantity_unit,nutrition_data_per';
 // API-Dokumentation: https://openfoodfacts.github.io/openfoodfacts-server/api/
 const api = 'https://world.openfoodfacts.org';
 // Technische Wartezeit (unbelegt), keine fachliche Konstante.
 const zeitlimitMs = 12000;
+// Uebersetzt unsere Namen in die Feldnamen der API.
 const zuordnung: Record<NaehrwertKey, string> = {
   kcal: 'energy-kcal_100g',
   proteinG: 'proteins_100g',
@@ -17,6 +21,7 @@ const zuordnung: Record<NaehrwertKey, string> = {
   salzG: 'salt_100g',
 };
 
+// So sieht ein Produkt aus, nachdem die Antwort der API geprueft wurde.
 export interface GeladenesProdukt {
   barcode: string | null;
   name: string;
@@ -26,6 +31,7 @@ export interface GeladenesProdukt {
   volumenbasis: boolean;
 }
 
+// Alles, was beim Abrufen schiefgehen kann.
 type Abruffehler = {
   status:
     | 'zeitlimit'
@@ -50,6 +56,7 @@ export type ProduktAntwort =
 // sondern Feld fuer Feld geprueft. Darum bleibt «roh» bewusst ungetypt.
 function produktUmwandeln(roh: any, barcode: string | null = null): GeladenesProdukt | null {
   if (!roh || typeof roh !== 'object' || Array.isArray(roh)) return null;
+  // Text kuerzen und Leerzeichen entfernen. Alles andere wird zu einem leeren Text.
   const text = (wert: unknown) =>
     typeof wert === 'string' ? wert.trim().slice(0, PRODUKT_GRENZEN.nameMax) : '';
   const naehrwerte = roh.nutriments && typeof roh.nutriments === 'object' ? roh.nutriments : {};
@@ -72,6 +79,7 @@ function produktUmwandeln(roh: any, barcode: string | null = null): GeladenesPro
   return {
     barcode:
       barcode ?? (typeof roh.code === 'string' && /^\d{8,14}$/.test(roh.code) ? roh.code : null),
+    // Zuerst der deutsche Name, sonst der allgemeine, sonst ein Platzhalter.
     name: text(roh.product_name_de) || text(roh.product_name) || 'Produkt ohne Namen',
     marke: text(roh.brands) || null,
     pro100g,
@@ -80,9 +88,12 @@ function produktUmwandeln(roh: any, barcode: string | null = null): GeladenesPro
   };
 }
 
+// Schickt die Anfrage ins Internet und behandelt jeden moeglichen Fehler.
+// async/await: Die Funktion wartet auf die Antwort, ohne die Seite zu blockieren.
 async function abfragen(pfad: string, abrufen: Abrufen): Promise<Abfrage> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    // Kommt nach 12 Sekunden keine Antwort, wird die Anfrage abgebrochen.
     const controller = new AbortController();
     const zeitlimit = new Promise<Abfrage>((resolve) => {
       timer = setTimeout(() => {
@@ -96,6 +107,7 @@ async function abfragen(pfad: string, abrufen: Abrufen): Promise<Abfrage> {
     const anfrage = (async (): Promise<Abfrage> => {
       let antwort: Response;
       try {
+        // Hier geht die Anfrage wirklich raus. await wartet auf die Antwort.
         antwort = await abrufen(`${api}${pfad}`, { signal: controller.signal });
       } catch {
         return {
@@ -104,6 +116,7 @@ async function abfragen(pfad: string, abrufen: Abrufen): Promise<Abfrage> {
             'Open Food Facts ist nicht erreichbar. Der Verlauf bleibt bedienbar; von Hand erfassen ist weiterhin möglich.',
         };
       }
+      // HTTP-Statuscodes pruefen: 503 = Dienst nicht verfuegbar, 429 = zu viele Anfragen.
       if (antwort.status === 503)
         return {
           status: 'dienst_unverfuegbar',
@@ -121,6 +134,7 @@ async function abfragen(pfad: string, abrufen: Abrufen): Promise<Abfrage> {
         };
       let daten;
       try {
+        // Die Antwort ist Text im JSON-Format und wird hier zum Objekt.
         daten = await antwort.json();
       } catch {
         return {
@@ -135,6 +149,7 @@ async function abfragen(pfad: string, abrufen: Abrufen): Promise<Abfrage> {
         };
       return { status: 'ok', daten };
     })();
+    // Was zuerst fertig ist, gewinnt: die Antwort oder das Zeitlimit.
     return await Promise.race([anfrage, zeitlimit]);
   } catch {
     return { status: 'netzfehler', meldung: 'Die Produktabfrage ist nicht verfügbar.' };
@@ -143,11 +158,13 @@ async function abfragen(pfad: string, abrufen: Abrufen): Promise<Abfrage> {
   }
 }
 
+// Die Funktion, die der Rest der App aufruft: Barcode rein, Produkt oder Fehler raus.
 // fetch wird ueber den Parameter gereicht, damit es im Test ersetzbar bleibt.
 export async function produktLaden(
   barcode: string,
   abrufen: Abrufen = (...argumente) => globalThis.fetch(...argumente),
 ): Promise<ProduktAntwort> {
+  // Barcode zuerst pruefen: 8 bis 14 Ziffern. Erst dann lohnt sich die Anfrage.
   if (typeof barcode !== 'string' || !/^\d{8,14}$/.test(barcode))
     return {
       status: 'barcode_ungueltig',
@@ -155,12 +172,14 @@ export async function produktLaden(
     };
   const antwort = await abfragen(`/api/v2/product/${barcode}.json?fields=${felder}`, abrufen);
   if (antwort.status !== 'ok') return antwort;
+  // status 0 heisst bei Open Food Facts: Diesen Barcode kennen wir nicht.
   if (antwort.daten.status === 0)
     return {
       status: 'unbekannt',
       produkt: null,
       meldung: 'Produkt unbekannt — von Hand eintragen.',
     };
+  // status 1 heisst: gefunden. Die Antwort wird geprueft und in unsere Form gebracht.
   const produkt = produktUmwandeln(antwort.daten.product, barcode);
   if (antwort.daten.status !== 1 || !produkt)
     return { status: 'antwort_ungueltig', meldung: 'Die Antwort enthält kein lesbares Produkt.' };

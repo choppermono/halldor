@@ -3,6 +3,7 @@ import { zahl } from '../lib/darstellung';
 import { Teilbilanz } from '../lib/lebensmittel';
 import { GlyphenText } from './glyphen-text';
 
+// Ein Balken fuer einen Makronaehrstoff: erfasst im Vergleich zum Ziel.
 // Als Attribut auf <div>: .staffel > * animiert die direkten Kinder, und ein
 // Element mit display: contents liesse sich nicht animieren.
 @Component({
@@ -32,6 +33,7 @@ export class Makrobalken {
   readonly ziel = input<number | null>(null);
 
   readonly zahl = zahl;
+  // Wie weit der Balken gefuellt ist: 0 = leer, 1 = voll. Mehr als voll geht nicht.
   readonly skalierung = computed(() => {
     const ziel = this.ziel();
     const bekannt = this.bilanz().bekannt;
