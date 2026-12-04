@@ -4,7 +4,7 @@
   <a class="sprunglink" href="#inhalt" (click)="zumInhalt($event)">Zum Inhalt</a>
   <header class="app-kopf">
     <span class="wortmarke">Trackify<span aria-hidden="true">.</span></span>
-    <span class="system-label kopf-register">Ernährung</span>
+    <span class="system-label kopf-register">{{ bereich() }}</span>
   </header>
   <main #inhalt id="inhalt" class="seiteninhalt" tabindex="-1">
     <!-- Hier setzt der Router die Seite ein, die zur Adresse passt. -->

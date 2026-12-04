@@ -48,6 +48,8 @@ export class Navigationsleiste {
   // Die Links der Leiste. symbol ist der Pfad fuer das kleine SVG-Bild.
   readonly ziele = [
     { name: 'Heute', pfad: '/', symbol: 'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9' },
+    // Eine Hantel: aussen die Scheiben, dazwischen die Stange.
+    { name: 'Training', pfad: '/training', symbol: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12' },
     {
       name: 'Scan',
       pfad: '/scan',

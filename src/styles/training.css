@@ -1,0 +1,341 @@
+/* Trainingsseite. Aufbau nach den freigegebenen Entwürfen in entwuerfe/p-c/
+   (1-einheit-starten, 2-satz-erfassen, 3-satz-anpassen), Farben und Schriften
+   aus tokens.css wie auf den anderen Seiten. */
+
+/* ----- Vor dem Start ----- */
+.training .plan-meta {
+  margin: calc(-1 * var(--a-6)) 0 var(--a-4);
+}
+/* Die nächsten drei Einheiten als Striche: der erste ist die, die jetzt kommt. */
+.rhythmus {
+  display: flex;
+  gap: var(--a-2);
+  list-style: none;
+  margin: 0 0 var(--a-4);
+  padding: 0;
+}
+.rhythmus li {
+  flex: 1;
+  height: var(--skala-hoehe);
+  background: var(--farbe-linie-stark);
+}
+.rhythmus li.jetzt {
+  background: var(--farbe-akzent);
+}
+.planliste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.planliste li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--a-1) var(--a-3);
+  padding-block: var(--a-2);
+  border-top: var(--linien-breite) solid var(--farbe-linie);
+}
+.planliste li:last-child {
+  border-bottom: var(--linien-breite) solid var(--farbe-linie);
+}
+.planwert {
+  font: var(--t-klein) / var(--t-klein-zh) var(--schrift-zahl);
+  color: var(--farbe-text-leise);
+  white-space: nowrap;
+}
+.ansicht .trainings-hauptknopf {
+  width: 100%;
+  min-height: calc(var(--feld-hoehe) + var(--a-3));
+  margin-top: var(--a-6);
+  letter-spacing: var(--label-laufweite);
+}
+/* Gesperrt sieht der Hauptknopf leer aus, nicht wie eine rote Einladung. */
+.ansicht .trainings-hauptknopf:disabled {
+  background: transparent;
+  border-color: var(--farbe-linie-stark);
+  color: var(--farbe-text-schwach);
+}
+/* Vor dem Start ist die Übungsliste lang. Der Knopf bleibt deshalb über der
+   Navigation stehen, statt erst nach dem Scrollen aufzutauchen (E-136). */
+.ansicht .trainings-start {
+  position: sticky;
+  bottom: calc(var(--navigation-hoehe, var(--navigation-reserve)) + var(--a-3));
+  z-index: var(--z-inhalt);
+  box-shadow: 0 0 0 var(--a-3) var(--farbe-grund);
+}
+
+/* ----- Während der Einheit ----- */
+.trainingsstatus {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--a-2);
+  margin-top: var(--a-2);
+}
+.uebungsfortschritt {
+  height: var(--skala-hoehe);
+  margin: var(--a-2) 0 var(--a-6);
+  background: var(--farbe-linie);
+}
+.uebungsfortschritt span {
+  display: block;
+  height: 100%;
+  background: var(--farbe-akzent);
+  transform-origin: left;
+  transition: transform var(--dauer-normal) var(--kurve-rein);
+}
+
+/* Erledigte Übungen: Haken, Name, die Sätze als kleine Knöpfe. */
+.training-ablauf {
+  list-style: none;
+  margin: 0 0 var(--a-4);
+  padding: 0;
+}
+.training-ablauf li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--a-1) var(--a-3);
+  padding-block: var(--a-1);
+  border-bottom: var(--linien-breite) solid var(--farbe-linie);
+  color: var(--farbe-text-leise);
+}
+.ablauf-saetze {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+}
+@container (min-width: 30rem) {
+  .training-ablauf li {
+    grid-template-columns: auto 1fr auto;
+  }
+  .ablauf-saetze {
+    grid-column: auto;
+    justify-content: end;
+  }
+}
+.ansicht .ablauf-saetze button {
+  min-height: var(--treffer-min);
+  padding: 0 var(--a-2);
+  border-color: transparent;
+  background: transparent;
+  color: var(--farbe-text-leise);
+  font: var(--t-klein) / 1 var(--schrift-zahl);
+}
+.satz-haken {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--symbol-strich);
+}
+
+/* Die aktive Übung: ein Rahmen um alles, was jetzt zählt. */
+.uebungsfokus {
+  padding: var(--a-6) var(--a-4);
+  border: var(--linien-breite) solid var(--farbe-linie-stark);
+  background: var(--farbe-flaeche);
+}
+@container (min-width: 30rem) {
+  .uebungsfokus {
+    padding-inline: var(--a-6);
+  }
+}
+.ansicht .uebungsfokus h2,
+.ansicht .satz-anpassung h2 {
+  margin: var(--a-2) 0 var(--a-3);
+  font: var(--display-gewicht) var(--t-zahl-l) / 1 var(--schrift-display);
+  letter-spacing: var(--titel-laufweite);
+}
+.letztes-mal {
+  margin-bottom: var(--a-4);
+}
+.fokus-saetze {
+  border-top: var(--linien-breite) solid var(--farbe-linie);
+}
+/* Erfasster Satz und nächster Satz stehen im selben Raster: Marke, Zahl, Aktion. */
+.ansicht .erfasster-satz,
+.naechster-satz {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr auto;
+  align-items: center;
+  gap: var(--a-3);
+  width: 100%;
+  padding: var(--a-3) 0;
+  border: 0;
+  border-bottom: var(--linien-breite) solid var(--farbe-linie);
+  background: transparent;
+  text-align: left;
+}
+.erfasster-satz strong {
+  font: var(--label-gewicht) var(--t-zahl-m) / var(--t-zahl-m-zh) var(--schrift-zahl);
+}
+.erfasster-satz .satz-haken {
+  color: var(--farbe-text-leise);
+}
+/* Kurzes Aufleuchten: zeigt, welcher Satz gerade gespeichert wurde. */
+.gerade-erfasst {
+  animation: satz-bestaetigt 0.7s var(--kurve-rein);
+}
+@keyframes satz-bestaetigt {
+  from {
+    background: color-mix(in srgb, var(--farbe-akzent) 35%, transparent);
+  }
+}
+.naechster-satz {
+  padding-block: var(--a-4);
+}
+/* Die Zahl wächst mit der Breite, damit "Anpassen" daneben immer Platz hat. */
+.naechster-satz strong {
+  font: var(--betonung-gewicht) clamp(var(--t-titel), 8cqi, var(--t-zahl-l)) / var(--t-zahl-l-zh)
+    var(--schrift-zahl);
+  white-space: nowrap;
+}
+.naechster-satz small {
+  font-size: var(--t-klein);
+  color: var(--farbe-text-leise);
+}
+.ansicht .satz-marke {
+  color: var(--farbe-fehler);
+}
+.ansicht .anpassen-link {
+  margin: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.startlast {
+  padding-block: var(--a-4);
+}
+.anpassung-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--a-2);
+  margin-bottom: var(--a-3);
+}
+
+/* Plus, Zahl, Minus: die Zahl ist gross, die Knöpfe sind gleich breit wie hoch. */
+.zahlenschritt {
+  display: grid;
+  grid-template-columns: 4rem 1fr 4rem;
+  gap: var(--a-3);
+  align-items: stretch;
+}
+.ansicht .zahlenschritt > button:not(.zahlenwert) {
+  min-height: 4rem;
+  font-size: var(--t-titel);
+}
+.ansicht .zahlenwert,
+.ansicht .zahlenschritt input {
+  border: 0;
+  border-bottom: var(--linien-breite) solid var(--farbe-linie-stark);
+  background: transparent;
+  text-align: center;
+}
+.zahlenwert span,
+.ansicht .zahlenschritt input {
+  font: var(--betonung-gewicht) var(--t-zahl-l) / 1 var(--schrift-zahl);
+}
+.zahlenwert small {
+  margin-left: var(--a-1);
+  font-size: var(--t-label);
+  color: var(--farbe-text-leise);
+  text-transform: uppercase;
+  letter-spacing: var(--label-laufweite);
+}
+.ansicht .zahlenschritt input {
+  width: 100%;
+}
+
+/* Anpassen: ersetzt die aktive Übung, solange es offen ist. */
+.satz-anpassung {
+  padding-top: var(--a-2);
+}
+.anpassung-hinweis {
+  margin: 0 0 var(--a-4);
+  color: var(--farbe-text-leise);
+}
+.anpassung-block {
+  padding-block: var(--a-4);
+  border-top: var(--linien-breite) solid var(--farbe-linie);
+}
+.ansicht .satz-loeschen {
+  width: 100%;
+  margin-top: var(--a-2);
+  border-color: var(--farbe-fehler);
+  color: var(--farbe-fehler);
+}
+.satz-anpassung > .textknopf {
+  display: flex;
+  margin: var(--a-4) auto 0;
+}
+
+.als-naechstes {
+  margin-top: var(--a-8);
+}
+.ansicht .als-naechstes h2 {
+  margin: 0 0 var(--a-2);
+  font: var(--label-gewicht) var(--t-label) / var(--t-label-zh) var(--schrift-zahl);
+}
+.als-naechstes .weitere {
+  margin-top: var(--a-3);
+}
+
+/* ----- Abschluss-Dialog ----- */
+.einheit-fertig {
+  width: min(100% - 2 * var(--a-4), 28rem);
+  padding: var(--a-8) var(--a-6);
+  border: var(--linien-breite) solid var(--farbe-linie-stark);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+}
+.einheit-fertig::backdrop {
+  background: color-mix(in srgb, var(--farbe-grund) 80%, transparent);
+}
+.ansicht .einheit-fertig h2 {
+  margin: var(--a-2) 0 var(--a-6);
+  font: var(--display-gewicht) var(--t-zahl-l) / 1 var(--schrift-display);
+}
+.fertig-werte {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--a-4);
+  margin: 0 0 var(--a-6);
+}
+.fertig-werte dt {
+  font: var(--label-gewicht) var(--t-label) / var(--t-label-zh) var(--schrift-zahl);
+  letter-spacing: var(--label-laufweite);
+  text-transform: uppercase;
+  color: var(--farbe-text-leise);
+}
+.fertig-werte dd {
+  margin: var(--a-1) 0 0;
+  font: var(--betonung-gewicht) var(--t-zahl-m) / 1 var(--schrift-zahl);
+}
+.fertig-gross {
+  grid-column: 1 / -1;
+}
+.fertig-gross dd {
+  font-size: var(--zahl-kompakt);
+}
+.fertig-gross small {
+  margin-left: var(--a-2);
+  font-size: var(--t-basis);
+  color: var(--farbe-text-leise);
+}
+.fertig-bestwerte {
+  list-style: none;
+  margin: 0 0 var(--a-6);
+  padding: 0;
+}
+.fertig-bestwerte li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--a-3);
+  padding-block: var(--a-2);
+  border-top: var(--linien-breite) solid var(--farbe-linie);
+}
+.ansicht .einheit-fertig .primaer {
+  width: 100%;
+}

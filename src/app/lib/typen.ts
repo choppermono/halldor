@@ -135,6 +135,86 @@ export interface Tag {
   eintraege: Eintrag[];
 }
 
+// ----- Training -----
+
+// Oberkoerper und Unterkoerper haben verschiedene Standard-Schrittweiten.
+export type Bereich = 'oberkoerper' | 'unterkoerper';
+
+// Eine Uebung aus dem Katalog, z. B. Latzug.
+export interface Uebung {
+  id: string;
+  name: string;
+  bereich: Bereich;
+  muster: string;
+  saetze: number;
+  wiederholungen: { min: number; max: number };
+  gewichtshinweis: string;
+  // Um so viel steigt die Last, wenn alle Saetze den oberen Rand erreichen.
+  schrittKg: number;
+}
+
+// Was der Plan fuer eine Uebung verlangt: Anzahl Saetze und Wiederholungsfenster.
+export interface Vorgabe {
+  uebungId: string;
+  saetze: number;
+  min: number;
+  max: number;
+}
+
+// Ein Trainingstag des Programms, z. B. "Oberkoerper" mit seinen Uebungen.
+export interface ProgrammEinheit {
+  id: string;
+  name: string;
+  uebungen: Vorgabe[];
+}
+
+// Ein ganzes Programm: mehrere Einheiten, die sich abwechseln.
+export interface Programm {
+  id: string;
+  name: string;
+  trainingstage: number;
+  beschreibung: string;
+  einheiten: ProgrammEinheit[];
+}
+
+// Koerperdaten zum Zeitpunkt des Trainings. Sie aendern sich spaeter nicht mehr.
+export interface TrainingsMomentaufnahme {
+  koerpergewichtKg: number;
+  geschlecht: string;
+  ziel: string;
+}
+
+// Ein erfasster Satz: welche Uebung, wie viel Gewicht, wie viele Wiederholungen.
+export interface Satz {
+  id: string;
+  uebungId: string;
+  gewichtKg: number;
+  wiederholungen: number;
+  zeit: string;
+  momentaufnahme: TrainingsMomentaufnahme & {
+    uebungName: string;
+    bereich: Bereich;
+    programmId: string;
+    programmEinheitId: string;
+    saetze: number;
+    wiederholungenMin: number;
+    wiederholungenMax: number;
+  };
+}
+
+// Ein Training von Start bis Abschluss. abgeschlossenAm ist null, solange es laeuft.
+export interface Trainingseinheit {
+  id: string;
+  datum: string;
+  gestartetAm: string;
+  abgeschlossenAm: string | null;
+  programmvariante: { id: string; name: string; trainingstage: number };
+  programmEinheit: { id: string; name: string };
+  vorgaben: Vorgabe[];
+  momentaufnahme: TrainingsMomentaufnahme;
+  saetze: Satz[];
+}
+
 // Alles, was im Browser gespeichert wird, als ein einziges Objekt.
 export interface Dokument {
   version: number;
@@ -142,7 +222,7 @@ export interface Dokument {
   einstellungen: Record<string, unknown>;
   profil: Profil | null;
   tage: Record<string, Tag>;
-  trainingseinheiten: unknown[];
+  trainingseinheiten: Trainingseinheit[];
 }
 
 // Ergebnis einer Benutzeraktion, wie es die Oberflaeche braucht.

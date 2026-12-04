@@ -1,0 +1,269 @@
+<!-- Trainingsseite. Drei Zustände: ohne Profil, vor dem Start, während der Einheit. -->
+<section class="ansicht training" aria-labelledby="training-titel">
+  @if (!profil.profil()) {
+    <p class="system-label seitenrubrik">Training / Einrichtung</p>
+    <h1 id="training-titel">Training.</h1>
+    <p class="leerzustand">
+      Für das Training braucht es dein Körpergewicht. Richte zuerst dein Profil ein.
+    </p>
+    <a class="knopf primaer" routerLink="/onboarding">Profil einrichten</a>
+  } @else if (!training.offeneEinheit()) {
+    <!-- Vor dem Start: welche Einheit kommt, mit allen Übungen. -->
+    <p class="system-label seitenrubrik">Training / Nächste Einheit</p>
+    <h1 id="training-titel">{{ planEinheit()?.name }}.</h1>
+    <p class="system-label plan-meta">
+      {{ planUebungen().length }} Übungen · {{ gesamtSaetze() }} Sätze
+      @if (rhythmus().length > 1) {
+        · danach {{ rhythmus()[1] }}
+      }
+    </p>
+    @if (rhythmus().length) {
+      <ol class="rhythmus" [attr.aria-label]="'Die nächsten Einheiten: ' + rhythmus().join(', ')">
+        @for (name of rhythmus(); track $index) {
+          <li [class.jetzt]="$first">
+            <span class="nur-vorlesbar">{{ name }}</span>
+          </li>
+        }
+      </ol>
+    }
+    <ol class="planliste">
+      @for (vorgabe of planUebungen(); track vorgabe.uebungId) {
+        <li>
+          <span>{{ vorgabe.uebung.name }}</span
+          ><span class="planwert">{{ planText(vorgabe) }}</span>
+        </li>
+      }
+    </ol>
+    <button #hauptknopf class="primaer trainings-hauptknopf trainings-start" (click)="starten()">
+      Einheit starten
+    </button>
+  } @else {
+    <!-- Während der Einheit: Fortschritt oben, dann der Ablauf und die aktive Übung. -->
+    <h1 id="training-titel" class="nur-vorlesbar">Training, {{ planEinheit()?.name }}</h1>
+    <header class="trainingsstatus system-label">
+      <span
+        >{{ planEinheit()?.name }} · Übung
+        {{
+          aktiveNummer() + 1 > planUebungen().length ? planUebungen().length : aktiveNummer() + 1
+        }}
+        / {{ planUebungen().length }}</span
+      >
+      <span>Satz {{ fortschritt().erfasst }} / {{ fortschritt().gesamt }}</span>
+    </header>
+    <div
+      class="uebungsfortschritt"
+      role="progressbar"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="fortschritt().gesamt"
+      [attr.aria-valuenow]="fortschritt().erfasst"
+      [attr.aria-label]="'Sätze erfasst: ' + fortschritt().erfasst + ' von ' + fortschritt().gesamt"
+    >
+      <span [style.transform]="'scaleX(' + fortschritt().anteil / 100 + ')'"></span>
+    </div>
+
+    <div class="training-arbeitsflaeche">
+      <!-- Erledigte Übungen mit ihren Sätzen. Ein Tipp auf einen Satz öffnet "Satz löschen". -->
+      @if (erledigteUebungen() > 0) {
+        <ol class="training-ablauf" aria-label="Erledigte Übungen">
+          @for (vorgabe of planUebungen(); track vorgabe.uebungId; let index = $index) {
+            @if (statusFuer(index, vorgabe) === 'erledigt') {
+              <li>
+                <svg class="satz-haken" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12.5 9.5 18 20 6" />
+                </svg>
+                <span class="ablauf-name">{{ vorgabe.uebung.name }}</span>
+                <span class="ablauf-saetze">
+                  @for (
+                    satz of erfassteSaetze(vorgabe.uebungId);
+                    track satz.id;
+                    let nummer = $index
+                  ) {
+                    <button
+                      type="button"
+                      [attr.aria-label]="
+                        vorgabe.uebung.name +
+                        ', Satz ' +
+                        (nummer + 1) +
+                        ', ' +
+                        satzText(satz, true) +
+                        ' bearbeiten'
+                      "
+                      (click)="anpassenOeffnen(satz, vorgabe, nummer + 1)"
+                    >
+                      {{ satzText(satz) }}
+                    </button>
+                  }
+                </span>
+              </li>
+            }
+          }
+        </ol>
+      }
+
+      @if (anpassung(); as offen) {
+        <!-- Anpassen: andere Zahlen für den nächsten Satz, oder einen erfassten Satz löschen. -->
+        <section class="satz-anpassung" aria-labelledby="anpassung-titel">
+          <p class="system-label">
+            Satz {{ offen.satzNummer }} {{ offen.satz ? 'bearbeiten' : 'anpassen' }}
+          </p>
+          <h2 id="anpassung-titel">{{ offen.vorgabe.uebung.name }}</h2>
+          @if (!offen.satz) {
+            <p class="anpassung-hinweis">
+              Nur wenn du vom Plan abweichst. Tippe auf eine Zahl, um sie direkt einzugeben.
+            </p>
+            <div class="anpassung-block">
+              <div class="anpassung-kopf system-label">
+                <span>Gewicht</span
+                ><span>Schritt {{ kg(schrittFuer(offen.vorgabe.uebung)) }} kg</span>
+              </div>
+              <app-zahlenschritt
+                [(wert)]="anpassungGewicht"
+                name="Gewicht"
+                einheit="kg"
+                [schritt]="schrittFuer(offen.vorgabe.uebung)"
+                [min]="0.5"
+                [max]="1000"
+              />
+            </div>
+            <div class="anpassung-block">
+              <div class="anpassung-kopf system-label">
+                <span>Wiederholungen</span
+                ><span>Fenster {{ offen.vorgabe.min }}–{{ offen.vorgabe.max }}</span>
+              </div>
+              <app-zahlenschritt
+                [(wert)]="anpassungWiederholungen"
+                name="Wiederholungen"
+                einheit="Wdh"
+                [schritt]="1"
+                [min]="1"
+                [max]="100"
+                eingabemodus="numeric"
+              />
+            </div>
+            <button
+              class="primaer trainings-hauptknopf"
+              [disabled]="!anpassungGueltig()"
+              (click)="anpassungBestaetigen()"
+            >
+              {{ kg(anpassungGewicht()) }} kg × {{ anpassungWiederholungen() }} erfassen
+            </button>
+          } @else {
+            <p class="anpassung-hinweis">
+              Erfasst: {{ satzText(offen.satz, true) }}. Löschen und neu erfassen, wenn er falsch
+              ist.
+            </p>
+            <button class="satz-loeschen" type="button" (click)="satzEntfernen()">
+              Satz löschen
+            </button>
+          }
+          <button class="textknopf" type="button" (click)="anpassungAbbrechen()">Abbrechen</button>
+        </section>
+      } @else if (aktiveVorgabe(); as aktiv) {
+        <!-- Die aktive Übung: Vorgabe für den nächsten Satz und ein grosser Knopf. -->
+        <section class="uebungsfokus" aria-labelledby="fokus-titel">
+          <p class="system-label">Übung {{ aktiveNummer() + 1 }} · {{ planText(aktiv) }} Wdh</p>
+          <h2 id="fokus-titel">{{ aktiv.uebung.name }}</h2>
+          <p class="system-label letztes-mal">{{ letztesMal() }}</p>
+
+          <div class="fokus-saetze">
+            @for (satz of erfassteSaetze(aktiv.uebungId); track satz.id; let nummer = $index) {
+              <button
+                type="button"
+                class="erfasster-satz"
+                [class.gerade-erfasst]="satz.id === zuletztBestaetigt()"
+                [attr.aria-label]="
+                  'Satz ' + (nummer + 1) + ', ' + satzText(satz, true) + ' bearbeiten'
+                "
+                (click)="anpassenOeffnen(satz, aktiv, nummer + 1)"
+              >
+                <span class="system-label">Satz {{ nummer + 1 }}</span>
+                <strong>{{ satzText(satz, true) }}</strong>
+                <svg class="satz-haken" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12.5 9.5 18 20 6" />
+                </svg>
+              </button>
+            }
+            @if (lastBekannt()) {
+              <div class="naechster-satz">
+                <span class="system-label satz-marke">Satz {{ aktuellerSatz() }}</span>
+                <strong
+                  >{{ kg(satzVorgabe()?.gewichtKg) }} <small>kg</small> ×
+                  {{ satzVorgabe()?.wiederholungen }}</strong
+                >
+                <button class="textknopf anpassen-link" type="button" (click)="anpassenOeffnen()">
+                  Anpassen
+                </button>
+              </div>
+            } @else {
+              <div class="startlast">
+                <div class="anpassung-kopf system-label">
+                  <span class="satz-marke">Satz {{ aktuellerSatz() }} · Startlast</span>
+                  <span>Ziel {{ satzVorgabe()?.wiederholungen }} Wdh</span>
+                </div>
+                <app-zahlenschritt
+                  [(wert)]="startlast"
+                  name="Startlast"
+                  einheit="kg"
+                  [schritt]="schrittFuer(aktiv.uebung)"
+                  [min]="schrittFuer(aktiv.uebung)"
+                  [max]="1000"
+                />
+              </div>
+            }
+          </div>
+          <button
+            #hauptknopf
+            class="primaer trainings-hauptknopf"
+            [disabled]="!lastBekannt() && !startlastGueltig()"
+            (click)="vorgabeBestaetigen()"
+          >
+            Satz {{ aktuellerSatz() }} erledigt
+          </button>
+        </section>
+
+        @if (aktiveNummer() + 1 < planUebungen().length) {
+          <section class="als-naechstes" aria-labelledby="naechstes-titel">
+            <h2 id="naechstes-titel" class="system-label">Als Nächstes</h2>
+            <ol class="planliste">
+              @for (
+                vorgabe of planUebungen().slice(aktiveNummer() + 1, aktiveNummer() + 4);
+                track vorgabe.uebungId
+              ) {
+                <li>
+                  <span>{{ vorgabe.uebung.name }}</span
+                  ><span class="planwert">{{ planText(vorgabe) }}</span>
+                </li>
+              }
+            </ol>
+            @if (planUebungen().length - aktiveNummer() - 4 > 0) {
+              <p class="system-label weitere">
+                + {{ planUebungen().length - aktiveNummer() - 4 }} weitere
+              </p>
+            }
+          </section>
+        }
+      } @else {
+        <!-- Alle Sätze erfasst: Die Einheit wird erst mit einem Klick abgeschlossen. -->
+        <section class="uebungsfokus" aria-labelledby="abschluss-titel">
+          <p class="system-label">Einheit vollständig erfasst</p>
+          <h2 id="abschluss-titel">{{ planEinheit()?.name }}.</h2>
+          <p>{{ fortschritt().erfasst }} Sätze sind gespeichert. Schliesse die Einheit jetzt ab.</p>
+          <button #hauptknopf class="primaer trainings-hauptknopf" (click)="abschliessen()">
+            Einheit abschliessen
+          </button>
+        </section>
+      }
+    </div>
+  }
+
+  <!-- Unsichtbar, aber vorgelesen: was die letzte Aktion bewirkt hat. -->
+  <div class="nur-vorlesbar" role="status" aria-live="polite" aria-atomic="true">
+    {{ meldung() }}
+  </div>
+  @if (abschluss(); as bilanz) {
+    <app-einheit-abschluss [bilanz]="bilanz" (weiter)="abschlussSchliessen()" />
+  }
+  @if (training.hinweis() || profil.hinweis()) {
+    <p class="meldung" role="status">{{ training.hinweis() || profil.hinweis() }}</p>
+  }
+</section>

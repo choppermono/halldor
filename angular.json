@@ -30,7 +30,7 @@
                 "output": "wasm"
               }
             ],
-            "styles": ["src/styles/tokens.css", "src/style.css"]
+            "styles": ["src/styles/tokens.css", "src/style.css", "src/styles/training.css"]
           },
           "configurations": {
             "production": {

@@ -13,7 +13,7 @@ import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/r
 import { Navigationsleiste } from './components/navigationsleiste';
 
 // Reihenfolge der Seiten. Daraus ergibt sich die Richtung des Seitenwechsels.
-const reihenfolge = ['/', '/produkt', '/scan', '/profil', '/onboarding'];
+const reihenfolge = ['/', '/produkt', '/training', '/scan', '/profil', '/onboarding'];
 // Schneidet alles ab ? oder # ab: aus "/?datum=2026-11-05" wird "/".
 const nurPfad = (url: string) => url.split(/[?#]/)[0];
 
@@ -36,6 +36,8 @@ export class App {
   readonly ruhe = signal(false);
   // Hoehe der unteren Leiste, damit der Inhalt nicht dahinter verschwindet.
   readonly navigationHoehe = signal<string | null>(null);
+  // Der Bereich oben rechts im Kopf: Training auf der Trainingsseite, sonst Ernaehrung.
+  readonly bereich = signal('Ernährung');
 
   constructor() {
     // Fragt den Browser, ob weniger Bewegung gewuenscht ist, und merkt sich Aenderungen.
@@ -48,7 +50,13 @@ export class App {
     // Hoert auf jeden Seitenwechsel: zu Beginn die Richtung setzen, am Ende den Fokus.
     this.router.events.pipe(takeUntilDestroyed()).subscribe((ereignis) => {
       if (ereignis instanceof NavigationStart) this.richtungSetzen(ereignis.url);
-      if (ereignis instanceof NavigationEnd) this.fokusSetzen(ereignis.urlAfterRedirects);
+      if (ereignis instanceof NavigationEnd) {
+        this.fokusSetzen(ereignis.urlAfterRedirects);
+        const pfad = nurPfad(ereignis.urlAfterRedirects);
+        this.bereich.set(
+          pfad === '/training' ? 'Training' : pfad === '/profil' ? 'Profil' : 'Ernährung',
+        );
+      }
     });
   }
 
