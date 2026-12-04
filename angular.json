@@ -22,9 +22,15 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "assets": [{ "glob": "**/*", "input": "public" }],
-            "styles": ["src/styles/tokens.css", "src/style.css"],
-            "allowedCommonJsDependencies": ["@zxing/library", "@zxing/browser"]
+            "assets": [
+              { "glob": "**/*", "input": "public" },
+              {
+                "glob": "zxing_reader.wasm",
+                "input": "node_modules/zxing-wasm/dist/reader",
+                "output": "wasm"
+              }
+            ],
+            "styles": ["src/styles/tokens.css", "src/style.css"]
           },
           "configurations": {
             "production": {

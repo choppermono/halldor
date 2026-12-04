@@ -26,7 +26,28 @@
     } @else if (wiederholbar()) {
       <button type="button" (click)="scannerStarten()">Kamera erneut versuchen</button>
     }
+    <!-- Zweiter Weg: Foto mit der Kamera-App aufnehmen. Der Knopf öffnet das versteckte Foto-Feld. -->
+    <!-- Geht die Live-Kamera nicht, ist das Foto der beste Weg und wird zum Hauptknopf. -->
+    <button
+      type="button"
+      [class.primaer]="wiederholbar()"
+      (click)="fotoWaehlen()"
+      [disabled]="fotoPruefung()"
+    >
+      {{ fotoPruefung() ? 'Foto wird geprüft …' : 'Foto aufnehmen' }}
+    </button>
   </div>
+  <!-- capture="environment": Am Handy öffnet sich direkt die hintere Kamera. -->
+  <input
+    #fotoEingabe
+    class="nur-vorlesbar"
+    type="file"
+    accept="image/*"
+    capture="environment"
+    tabindex="-1"
+    aria-hidden="true"
+    (change)="fotoGewaehlt($event)"
+  />
 
   <div
     class="scanner-buehne"
