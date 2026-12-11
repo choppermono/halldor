@@ -10,6 +10,8 @@ const felder =
 const api = 'https://world.openfoodfacts.org';
 // Technische Wartezeit (unbelegt), keine fachliche Konstante.
 const zeitlimitMs = 12000;
+// Pause vor dem zweiten Versuch, wenn der erste am Netz gescheitert ist.
+const wiederholungMs = 800;
 // Uebersetzt unsere Namen in die Feldnamen der API.
 const zuordnung: Record<NaehrwertKey, string> = {
   kcal: 'energy-kcal_100g',
@@ -105,15 +107,27 @@ async function abfragen(pfad: string, abrufen: Abrufen): Promise<Abfrage> {
       }, zeitlimitMs);
     });
     const anfrage = (async (): Promise<Abfrage> => {
-      let antwort: Response;
-      try {
-        // Hier geht die Anfrage wirklich raus. await wartet auf die Antwort.
-        antwort = await abrufen(`${api}${pfad}`, { signal: controller.signal });
-      } catch {
+      let antwort: Response | undefined;
+      let letzterFehler: unknown;
+      // Bis zu zwei Versuche: Auf dem iPhone (App auf dem Home-Bildschirm) schlaegt die erste
+      // Anfrage nach dem Zurueckkommen von der Kamera oft fehl, weil iOS die App kurz pausiert hat.
+      for (let versuch = 1; versuch <= 2 && !antwort; versuch++) {
+        try {
+          // Hier geht die Anfrage wirklich raus. await wartet auf die Antwort.
+          antwort = await abrufen(`${api}${pfad}`, { signal: controller.signal });
+        } catch (fehler) {
+          letzterFehler = fehler;
+          // Abgebrochen wegen Zeitlimit: kein zweiter Versuch, das Zeitlimit meldet sich selbst.
+          if (controller.signal.aborted) break;
+          if (versuch === 1) await new Promise((weiter) => setTimeout(weiter, wiederholungMs));
+        }
+      }
+      if (!antwort) {
+        // Technischen Grund anhaengen, damit man auf dem Handy sieht, was genau passiert ist.
+        const grund = letzterFehler instanceof Error ? letzterFehler.message : String(letzterFehler);
         return {
           status: 'netzfehler',
-          meldung:
-            'Open Food Facts ist nicht erreichbar. Der Verlauf bleibt bedienbar; von Hand erfassen ist weiterhin möglich.',
+          meldung: `Open Food Facts ist nicht erreichbar (${grund}). Der Verlauf bleibt bedienbar; von Hand erfassen ist weiterhin möglich.`,
         };
       }
       // HTTP-Statuscodes pruefen: 503 = Dienst nicht verfuegbar, 429 = zu viele Anfragen.
