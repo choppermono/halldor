@@ -1,0 +1,168 @@
+<!-- Produkt erfassen in zwei Schritten: erst das Produkt, dann die Menge. -->
+<section class="ansicht produkt" [class.scanner]="scanner()">
+  <a class="zurueck" routerLink="/" [queryParams]="{ datum: datum() }"
+    ><svg appSystemSymbol name="links"></svg>Tagesprotokoll</a
+  >
+  <p class="system-label seitenrubrik">{{ scanner() ? 'Scanner' : 'Ernährung' }} / {{ datum() }}</p>
+  <h1 #titel tabindex="-1">
+    {{ schritt() === 'produkt' ? (scanner() ? 'Scan.' : 'Produkt.') : 'Menge.' }}
+  </h1>
+  <ol class="schrittanzeige" aria-label="Erfassung">
+    <li [attr.aria-current]="schritt() === 'produkt' ? 'step' : null"><span>01</span> Produkt</li>
+    <li [attr.aria-current]="schritt() === 'menge' ? 'step' : null"><span>02</span> Menge</li>
+  </ol>
+  <!-- Schritt 1: Produkt finden oder von Hand eintragen. -->
+  @if (schritt() === 'produkt') {
+    @if (scanner()) {
+      <!-- @defer legt Scanner und zxing in ein eigenes Bündel, das erst hier lädt. -->
+      @defer (on immediate) {
+        <app-kamera-scanner
+          [abfrageStatus]="scannerAbfrageStatus()"
+          [produktname]="name()"
+          [pruefzustand]="scannerPruefzustand()"
+          [pruefcode]="scannerPruefcode()"
+          (erkannt)="scannerErkannt($event)"
+        />
+      }
+    }
+    <!-- Barcode eintippen. [(ngModel)] verbindet das Feld in beide Richtungen mit dem Wert. -->
+    <form class="barcode-formular" ngNativeValidate (ngSubmit)="eingabeSuchen()">
+      <label
+        >Barcode eintippen<input
+          id="barcode-eingabe"
+          name="barcode"
+          [(ngModel)]="barcode"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]{8,14}"
+          minlength="8"
+          maxlength="14"
+          required
+          autocomplete="off"
+      /></label>
+      <button
+        type="submit"
+        [disabled]="laden()"
+        [attr.aria-label]="
+          laden() ? 'Abfrage läuft …' : suchfehler() ? 'Erneut abfragen' : 'Barcode abfragen'
+        "
+      >
+        <svg appSystemSymbol name="barcode"></svg>
+        {{ laden() ? 'Abfrage …' : suchfehler() ? 'Wiederholen' : 'Abfragen' }}
+      </button>
+    </form>
+    @if (suchmeldung()) {
+      <p
+        [class.meldung]="suchfehler()"
+        [class.statuszeile]="!suchfehler()"
+        [class.nur-vorlesbar]="scanner() && scannerAbfrageStatus() === 'unbekannt'"
+        role="status"
+      >
+        {{ suchmeldung() }}
+      </p>
+    }
+    <button class="textknopf" type="button" (click)="manuell()">Von Hand eintragen</button>
+    @if (quelle()) {
+      <div class="produkt-treffer">
+        <span class="system-label">Datensatz / {{ ergebnisBarcode() }}</span>
+        <h2><app-glyphen-text [wert]="name()" /></h2>
+        @if (marke()) {
+          <p class="klein">{{ marke() }}</p>
+        }
+      </div>
+    }
+    <!-- Formular mit den Angaben. Ein Treffer von Open Food Facts füllt es vor. -->
+    <form class="abschnitt" ngNativeValidate (ngSubmit)="weiter()">
+      <h2>Angaben pro 100 g</h2>
+      <p class="klein">
+        Leere Nährwertfelder bleiben unbekannt. Eine eingetragene 0 bedeutet tatsächlich null.
+      </p>
+      <label
+        >Produktname<input
+          name="name"
+          [(ngModel)]="name"
+          type="text"
+          [maxlength]="grenzen.nameMax"
+          required
+      /></label>
+      <label
+        >Marke (optional)<input
+          name="marke"
+          [(ngModel)]="marke"
+          type="text"
+          [maxlength]="grenzen.nameMax"
+      /></label>
+      <div class="formularraster">
+        @for (feld of naehrwerte; track feld.key) {
+          <label
+            >{{ feld.label }} ({{ feld.einheit }})<input
+              [name]="feld.key"
+              [ngModel]="pro100g()[feld.key]"
+              (ngModelChange)="naehrwertSetzen(feld.key, $event)"
+              type="number"
+              min="0"
+              [max]="feld.max"
+              step="any"
+              inputmode="decimal"
+              placeholder="unbekannt"
+          /></label>
+        }
+      </div>
+      @if (quelle()) {
+        <p class="klein">Produktdaten von Open Food Facts. Angaben vor dem Erfassen prüfen.</p>
+      }
+      @if (meldung()) {
+        <p class="meldung" role="status">{{ meldung() }}</p>
+      }
+      <button class="primaer" type="submit" [disabled]="laden()">Zur Menge</button>
+    </form>
+  } @else {
+    <!-- Schritt 2: Menge in Gramm eingeben und speichern. -->
+    <form class="mengenformular" ngNativeValidate (ngSubmit)="bestaetigen()">
+      <p class="system-label">Portion / {{ datum() }}</p>
+      <h2 class="produktname">{{ name() }}</h2>
+      @if (marke()) {
+        <p class="klein">{{ marke() }}</p>
+      }
+      <label class="mengenfeld"
+        >Menge in Gramm<input
+          name="mengeG"
+          [(ngModel)]="mengeG"
+          type="number"
+          [min]="grenzen.mengeMin"
+          [max]="grenzen.mengeMax"
+          step="any"
+          inputmode="decimal"
+          required
+      /></label>
+      <p class="klein">
+        Eine vorbelegte Menge stammt aus der Portionsangabe des Produkts. Prüfe die tatsächlich
+        erfasste Grammmenge.
+      </p>
+      <dl class="messwerte staffel">
+        @for (feld of hauptwerte; track feld.key) {
+          <div>
+            <dt>{{ feld.label }}</dt>
+            <dd>{{ portionText(feld) }} {{ feld.einheit }}</dd>
+          </div>
+        }
+      </dl>
+      @if (meldung()) {
+        <p class="meldung" role="status">
+          {{ meldung() }} <a routerLink="/profil">Profil prüfen</a>
+        </p>
+      }
+      <div class="aktionen">
+        <button class="primaer" type="submit">Menge bestätigen und erfassen</button
+        ><button type="button" (click)="angabenBearbeiten()">Produktangaben ändern</button>
+      </div>
+    </form>
+  }
+  <p class="klein off-quelle">
+    Produktdaten:
+    <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>,
+    <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer"
+      >ODbL</a
+    >. Gespeichert wird eine Momentaufnahme beim Erfassen.
+  </p>
+</section>

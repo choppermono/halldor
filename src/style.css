@@ -1053,3 +1053,8 @@ summary {
     animation: none !important;
   }
 }
+.ohne-uebergang::view-transition-group(*),
+.ohne-uebergang::view-transition-old(*),
+.ohne-uebergang::view-transition-new(*) {
+  animation: none;
+}

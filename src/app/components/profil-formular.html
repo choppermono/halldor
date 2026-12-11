@@ -1,0 +1,107 @@
+<!-- Profilformular. [(ngModel)] verbindet jedes Feld in beide Richtungen mit einem Signal. -->
+<form class="profil-formular" ngNativeValidate (ngSubmit)="speichern()" (input)="meldung.set('')">
+  <fieldset class="formulargruppe">
+    <legend><span class="register-index">01</span> Körperdaten</legend>
+    <p class="klein">
+      Die Angaben dienen einer rechnerischen Schätzung. Eingabegrenzen sind technische Grenzen,
+      keine Gesundheitsbewertung.
+    </p>
+    <div class="formularraster">
+      <label
+        >Formelvariante<select name="geschlecht" [(ngModel)]="geschlecht" required>
+          <option disabled value="">Auswählen</option>
+          <option value="m">Männlich</option>
+          <option value="w">Weiblich</option>
+        </select></label
+      >
+      <label
+        >Geburtsdatum<app-datum-feld
+          [(wert)]="geburtsdatum"
+          min="1900-01-01"
+          [max]="heute"
+          required
+      /></label>
+      <label
+        >Körpergrösse (cm)<input
+          name="groesseCm"
+          [(ngModel)]="groesseCm"
+          type="number"
+          [min]="grenzen.cmMin"
+          [max]="grenzen.cmMax"
+          step="0.1"
+          inputmode="decimal"
+          required
+      /></label>
+      <label
+        >Gewicht heute (kg)<input
+          name="gewichtKg"
+          [(ngModel)]="gewichtKg"
+          type="number"
+          [min]="grenzen.kgMin"
+          [max]="grenzen.kgMax"
+          step="0.1"
+          inputmode="decimal"
+          required
+      /></label>
+    </div>
+    <label
+      >Aktivität<select name="aktivitaet" [(ngModel)]="aktivitaet">
+        @for (wert of regeln.aktivitaeten; track wert; let index = $index) {
+          <option [ngValue]="wert">{{ aktivitaetTexte[index] }}</option>
+        }
+      </select></label
+    >
+  </fieldset>
+  <fieldset class="formulargruppe">
+    <legend><span class="register-index">02</span> Ziel und Tempo</legend>
+    <label
+      >Ziel<select name="ziel" [(ngModel)]="ziel">
+        <option value="halten">Halten</option>
+        <option value="abnehmen">Abnehmen</option>
+        <option value="aufbauen">Aufbauen</option>
+      </select></label
+    >
+    <p class="klein">
+      Unter 18 Jahren ist Abnehmen nicht verfügbar. Halten und Aufbauen bleiben wählbar.
+    </p>
+    @if (ziel() !== 'halten') {
+      <label
+        >Änderungsrate (% Körpergewicht pro Woche)<input
+          name="rateProzent"
+          [(ngModel)]="rateProzent"
+          type="number"
+          [min]="regeln.rateMin"
+          [max]="regeln.rateMax"
+          step="any"
+          inputmode="decimal"
+          required
+      /></label>
+    }
+  </fieldset>
+  <!-- Zielberechnung, sobald alle Angaben da sind. -->
+  @if (vollstaendig()) {
+    <app-ziel-herleitung [ergebnis]="vorschau()" />
+  } @else {
+    <p class="klein">Nach Eingabe der Körperdaten erscheint hier die Zielberechnung.</p>
+  }
+  <label class="bestaetigung"
+    ><input
+      name="hinweisBestaetigt"
+      [(ngModel)]="hinweisBestaetigt"
+      type="checkbox"
+      required
+    /><span
+      >Ich habe verstanden: Trackify ersetzt keine medizinische oder Ernährungsberatung. Die
+      berechneten Ziele sind Schätzungen.</span
+    ></label
+  >
+  @if (dienst.hinweis()) {
+    <p class="meldung" role="status">{{ dienst.hinweis() }}</p>
+  }
+  @if (meldung()) {
+    <p [class]="erfolgreich() ? 'statuszeile' : 'meldung'" role="status">{{ meldung() }}</p>
+  }
+  <button class="primaer" type="submit">
+    {{ onboarding() ? 'Profil speichern und beginnen' : 'Profil speichern' }}
+  </button>
+</form>

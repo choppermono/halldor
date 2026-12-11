@@ -1,0 +1,14 @@
+<!-- Rahmen der App: Kopf oben, Navigation unten, dazwischen die aktuelle Seite. -->
+<div class="app-huelle" [attr.data-ruhe]="ruhe()" [style.--navigation-hoehe]="navigationHoehe()">
+  <!-- Sprunglink für Tastatur und Screenreader: überspringt den Kopf. -->
+  <a class="sprunglink" href="#inhalt" (click)="zumInhalt($event)">Zum Inhalt</a>
+  <header class="app-kopf">
+    <span class="wortmarke">Trackify<span aria-hidden="true">.</span></span>
+    <span class="system-label kopf-register">{{ bereich() }}</span>
+  </header>
+  <main #inhalt id="inhalt" class="seiteninhalt" tabindex="-1">
+    <!-- Hier setzt der Router die Seite ein, die zur Adresse passt. -->
+    <router-outlet />
+  </main>
+  <app-navigationsleiste (hoehe)="navigationAnpassen($event)" />
+</div>

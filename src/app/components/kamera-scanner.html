@@ -1,0 +1,74 @@
+<!-- Scanner: Kamerabild, Knöpfe und Fehlermeldungen. -->
+<section class="kamera-scanner" aria-labelledby="scanner-titel">
+  <div class="scanner-kopf">
+    <div>
+      <p class="system-label">Kamera / EAN-13 + EAN-8</p>
+      <h2 id="scanner-titel">Barcode scannen</h2>
+    </div>
+    <span class="scanner-zustand" aria-hidden="true">{{ kameraAktiv() ? 'REC' : 'STBY' }}</span>
+  </div>
+
+  @if (fehlertext()) {
+    <div class="meldung scanner-meldung">
+      <p>{{ fehlertext() }}</p>
+      <button type="button" class="textknopf" (click)="eingabefeldFokussieren()">
+        Zum Eingabefeld
+      </button>
+    </div>
+  }
+
+  <div class="scanner-aktionen">
+    @if (kameraAktiv()) {
+      <button type="button" (click)="scannerAbbrechen()">Kamera anhalten</button>
+    } @else if (zustand() === 'zeitlimit') {
+      <button type="button" class="primaer" (click)="scannerStarten()">Erneut starten</button>
+      <button type="button" (click)="scannerAbbrechen()">Scanner abbrechen</button>
+    } @else if (wiederholbar()) {
+      <button type="button" (click)="scannerStarten()">Kamera erneut versuchen</button>
+    }
+    <!-- Zweiter Weg: Foto mit der Kamera-App aufnehmen. Der Knopf öffnet das versteckte Foto-Feld. -->
+    <!-- Geht die Live-Kamera nicht, ist das Foto der beste Weg und wird zum Hauptknopf. -->
+    <button
+      type="button"
+      [class.primaer]="wiederholbar()"
+      (click)="fotoWaehlen()"
+      [disabled]="fotoPruefung()"
+    >
+      {{ fotoPruefung() ? 'Foto wird geprüft …' : 'Foto aufnehmen' }}
+    </button>
+  </div>
+  <!-- capture="environment": Am Handy öffnet sich direkt die hintere Kamera. -->
+  <input
+    #fotoEingabe
+    class="nur-vorlesbar"
+    type="file"
+    accept="image/*"
+    capture="environment"
+    tabindex="-1"
+    aria-hidden="true"
+    (change)="fotoGewaehlt($event)"
+  />
+
+  <div
+    class="scanner-buehne"
+    [class.scanner-buehne-inaktiv]="!kameraAktiv() && zustand() !== 'erkannt'"
+  >
+    <!-- Hier erscheint das Kamerabild. Über #video findet kamera-scanner.ts das Element. -->
+    <video #video autoplay muted playsinline aria-label="Livebild der Kamera"></video>
+    <div class="scanner-ruhemarken" aria-hidden="true">
+      @for (ecke of ecken; track ecke) {
+        <i></i>
+      }
+    </div>
+  </div>
+
+  @if (erkannterCode()) {
+    <p class="scanner-code">
+      Erkannter Barcode: <output>{{ erkannterCode() }}</output>
+    </p>
+  }
+  <!-- Unsichtbar, wird aber von Screenreadern vorgelesen. -->
+  <div class="nur-vorlesbar" role="status" aria-live="assertive" aria-atomic="true">
+    {{ liveMeldung() }}
+  </div>
+</section>

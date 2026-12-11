@@ -1,0 +1,117 @@
+<!-- Kurze Namen: e ist das Ergebnis, h der Rechenweg. -->
+@let e = ergebnis(); @let h = e.herleitung;
+<section class="ziel-herleitung abschnitt" aria-labelledby="ziel-titel">
+  <p class="system-label">Schätzung / pro Tag</p>
+  <h2 id="ziel-titel">Dein Rechenweg</h2>
+  <!-- Hat geklappt: Ziel und Makros anzeigen. Sonst die Fehlermeldung. -->
+  @if (e.status === 'ok') {
+    <p class="ziel-zahl">
+      <span class="ziel-naeherung">Etwa</span> {{ kalorien(e.wert.kcal) }}
+      <span>kcal</span>
+    </p>
+    <dl class="messwerte">
+      <div>
+        <dt>Protein</dt>
+        <dd>{{ zahl(e.wert.proteinG) }} g</dd>
+      </div>
+      <div>
+        <dt>Fett</dt>
+        <dd>{{ zahl(e.wert.fettG) }} g</dd>
+      </div>
+      <div>
+        <dt>Kohlenhydrate</dt>
+        <dd>{{ zahl(e.wert.kohlenhydrateG) }} g</dd>
+      </div>
+    </dl>
+    <p class="klein">
+      Das Kalorienziel ist führend. Makros sind auf ganze Gramm gerundet; ihre zurückgerechnete
+      Energie stimmt deshalb nicht exakt mit dem auf {{ regeln.kcalRundung }} kcal gerundeten Ziel
+      überein.
+    </p>
+  } @else {
+    <div class="meldung" role="status">
+      <p>{{ e.meldung }}</p>
+      @if (e.hoechsteRateProzent !== undefined) {
+        <p>
+          @if (e.hoechsteRateProzent !== null) {
+            Rechnerisch höchste Rate: {{ zahl(e.hoechsteRateProzent, 2) }} % pro Woche.
+          } @else {
+            Auch ohne Defizit passen die Makros nicht in den Kalorienrahmen.
+          }
+          @if (!e.rateInSpanne) {
+            In der auswählbaren Spanne gibt es keine gültige Abnehmrate. Prüfe deine Angaben oder
+            wähle ein anderes Ziel.
+          }
+        </p>
+      }
+    </div>
+  }
+  @if (h.bmrKcal !== null && h.bmrKcal !== undefined) {
+    <!-- Aufklappbarer Rechenweg. -->
+    <details class="rechen-details">
+      <summary>Berechnung im Detail</summary>
+      <dl class="rechenweg">
+        <div>
+          <dt>Grundlage</dt>
+          <dd>
+            {{ zahl(h.gewichtKg, 1) }} kg · {{ zahl(h.groesseCm, 1) }} cm · {{ h.alter }} Jahre ·
+            {{ h.stichtag }}
+          </dd>
+        </div>
+        <div>
+          <dt>Mifflin-St Jeor · belegt</dt>
+          <dd>{{ h.rechnung }}<br />Grundumsatz: etwa {{ kalorien(h.bmrKcal) }} kcal</dd>
+        </div>
+        <div>
+          <dt>Gesamtumsatz · Faustregel</dt>
+          <dd>
+            Grundumsatz × {{ h.aktivitaet }} = etwa {{ kalorien(h.tdeeKcal) }} kcal. Primärquelle
+            des Aktivitätsfaktors offen.
+          </dd>
+        </div>
+        <div>
+          <dt>Tempo zuerst</dt>
+          <dd>
+            {{ zahl(h.rateProzent, 6) }} % × {{ zahl(h.gewichtKg, 1) }} kg / 100 =
+            {{ zahl(h.kgJeWoche, 3) }} kg pro Woche.<br />× {{ regeln.kcalJeKg }} kcal/kg /
+            {{ regeln.tageJeWoche }} = etwa {{ kalorien(h.aenderungKcal) }} kcal
+            {{ h.ziel === 'abnehmen' ? 'Defizit' : 'Zuschlag' }} pro Tag.
+          </dd>
+        </div>
+        <div>
+          <dt>Umrechnung · Faustregel</dt>
+          <dd>
+            {{ regeln.kcalJeKg }} kcal je kg ist eine vereinfachte Annahme, Primärquelle offen. Die
+            Rate ist für Gewichtsverlust belegt; ihre Übertragung auf Aufbau ist unbelegt.
+          </dd>
+        </div>
+        <div>
+          <dt>Aufteilung</dt>
+          <dd>
+            Protein: {{ regeln.proteinJeKg }} g/kg (Morton et al., Erwachsene mit Krafttraining;
+            obere Intervallgrenze {{ regeln.proteinMaximumJeKg }} g/kg). Fett:
+            {{ regeln.fettJeKg }} g/kg (Faustregel). Verbleibende Energie /
+            {{ regeln.energie.kohlenhydrate }} ergibt Kohlenhydrate.
+          </dd>
+        </div>
+      </dl>
+    </details>
+  }
+  <p class="klein">
+    Eine Schätzung, keine Messung. Die rechnerische Makrogrenze prüft nur, ob Protein und Fett
+    hineinpassen; sie bestätigt keine medizinisch ausreichende Energiezufuhr. Für Jugendliche ist
+    die Erwachsenenformel besonders eingeschränkt.
+  </p>
+  <p class="klein quellen">
+    Quellen:
+    <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noreferrer"
+      >Mifflin-St Jeor</a
+    >,
+    <a href="https://pubmed.ncbi.nlm.nih.gov/28698222/" target="_blank" rel="noreferrer"
+      >Morton 2018</a
+    >,
+    <a href="https://pubmed.ncbi.nlm.nih.gov/24864135/" target="_blank" rel="noreferrer"
+      >Helms 2014</a
+    >.
+  </p>
+</section>
